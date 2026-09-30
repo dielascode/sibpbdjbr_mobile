@@ -1,0 +1,351 @@
+import 'package:flutter/material.dart';
+import 'package:sibpbdjbr_mobile/features/pusdalop/screens/pusdalop_login_screen.dart';
+
+class AplikasiScreen extends StatelessWidget {
+  const AplikasiScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+
+    final horizontalPadding = screenWidth < 360 ? 14.0 : 18.0;
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 14,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'Pilih layanan sesuai kebutuhan',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: Color(0xFF8A95A5),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                _buildAccessBanner(),
+
+                const SizedBox(height: 18),
+
+                _buildServiceGrid(),
+
+                const SizedBox(height: 18),
+
+                _buildFieldTeamCard(),
+
+                const SizedBox(height: 24),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        const Expanded(
+          child: Text(
+            'Aplikasi BPBD',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF25344B),
+            ),
+          ),
+        ),
+
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: const Color(0xFFE1E7EE),
+            ),
+          ),
+          child: const Icon(
+            Icons.help_outline_rounded,
+            size: 19,
+            color: Color(0xFF526278),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAccessBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFF7800),
+        borderRadius: BorderRadius.circular(11),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF7800).withOpacity(.20),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.campaign_rounded,
+              color: Colors.white,
+              size: 19,
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Akses petugas',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+
+                SizedBox(height: 3),
+
+                Text(
+                  'Setiap portal menggunakan akun dan hak akses '
+                      'masing-masing.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 8,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceGrid() {
+    final services = [
+      const _ServiceItem(
+        icon: Icons.cell_tower_rounded,
+        title: 'Pusdalops',
+        color: Color(0xFF214F79),
+      ),
+
+      const _ServiceItem(
+        icon: Icons.inventory_2_outlined,
+        title: 'Logistik',
+        color: Color(0xFF214F79),
+      ),
+
+      const _ServiceItem(
+        icon: Icons.shield_outlined,
+        title: 'Prabencana',
+        color: Color(0xFF214F79),
+      ),
+
+      const _ServiceItem(
+        icon: Icons.assignment_outlined,
+        title: 'Jitupasna',
+        color: Color(0xFF214F79),
+      ),
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: services.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 9,
+        mainAxisSpacing: 9,
+        childAspectRatio: 1.05,
+      ),
+      itemBuilder: (context, index) {
+        return services[index];
+      },
+    );
+  }
+
+  Widget _buildFieldTeamCard() {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () {
+        // TODO:
+        // Buka halaman login portal tim lapangan.
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 11,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFF12385F),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 35,
+              height: 35,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.engineering_outlined,
+                color: Colors.white,
+                size: 19,
+              ),
+            ),
+
+            const SizedBox(width: 10),
+
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Portal Tim Lapangan',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+
+                  SizedBox(height: 2),
+
+                  Text(
+                    'Basarnas dan petugas lapangan',
+                    style: TextStyle(
+                      color: Color(0xFFB9C8D9),
+                      fontSize: 7,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Text(
+              'Masuk',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+
+            const SizedBox(width: 5),
+
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Colors.white,
+              size: 12,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ServiceItem extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Color color;
+
+  const _ServiceItem({
+    required this.icon,
+    required this.title,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(11),
+      onTap: () {
+        if (title == 'Pusdalops') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const PusdalopLoginScreen(),
+            ),
+          );
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: const Color(0xFFE1E7EE),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F5FA),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 21,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF45556A),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
