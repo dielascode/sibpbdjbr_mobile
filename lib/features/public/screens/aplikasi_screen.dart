@@ -5,57 +5,61 @@ class AplikasiScreen extends StatelessWidget {
   const AplikasiScreen({super.key});
 
   @override
+  @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenWidth = mediaQuery.size.width;
 
     final horizontalPadding = screenWidth < 360 ? 14.0 : 18.0;
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: 14,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FC),
 
-                const SizedBox(height: 4),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 14,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
 
-                const Text(
-                  'Pilih layanan sesuai kebutuhan',
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: Color(0xFF8A95A5),
+                  const SizedBox(height: 4),
+
+                  const Text(
+                    'Pilih layanan sesuai kebutuhan',
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Color(0xFF8A95A5),
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                _buildAccessBanner(),
+                  _buildAccessBanner(),
 
-                const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-                _buildServiceGrid(),
+                  _buildServiceGrid(),
 
-                const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-                _buildFieldTeamCard(),
+                  _buildFieldTeamCard(),
 
-                const SizedBox(height: 24),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
-
   Widget _buildHeader() {
     return Row(
       children: [
