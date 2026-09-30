@@ -13,36 +13,17 @@ class PusdalopLoginScreen extends StatefulWidget {
 
 class _PusdalopLoginScreenState
     extends State<PusdalopLoginScreen> {
-  // ==========================================================
-  // FORM
-  // ==========================================================
-
   final GlobalKey<FormState> _formKey =
   GlobalKey<FormState>();
-
-  // ==========================================================
-  // CONTROLLER
-  // ==========================================================
-
   final TextEditingController _emailController =
   TextEditingController();
-
   final TextEditingController _passwordController =
   TextEditingController();
-
-  // ==========================================================
-  // STATE
-  // ==========================================================
-
   bool _obscurePassword = true;
 
   bool _rememberMe = false;
 
   bool _isLoading = false;
-
-  // ==========================================================
-  // DISPOSE
-  // ==========================================================
 
   @override
   void dispose() {
@@ -52,36 +33,19 @@ class _PusdalopLoginScreenState
     super.dispose();
   }
 
-  // ==========================================================
-  // LOGIN
-  // ==========================================================
-
   Future<void> _login() async {
-    // Jalankan validasi Form
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
-    // Tutup keyboard
     FocusScope.of(context).unfocus();
 
     setState(() {
       _isLoading = true;
     });
-
-    // ========================================================
-    // SIMULASI LOGIN
-    // ========================================================
-    //
-    // Nanti bagian ini bisa diganti:
-    //
     // final response = await authService.login(
     //   email: _emailController.text.trim(),
     //   password: _passwordController.text,
     // );
-    //
-    // ========================================================
-
     await Future.delayed(
       const Duration(milliseconds: 800),
     );
@@ -91,11 +55,6 @@ class _PusdalopLoginScreenState
     setState(() {
       _isLoading = false;
     });
-
-    // ========================================================
-    // LOGIN BERHASIL
-    // ========================================================
-
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -103,10 +62,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // FORGOT PASSWORD
-  // ==========================================================
 
   void _forgotPassword() {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -117,10 +72,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // BUILD
-  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -154,49 +105,24 @@ class _PusdalopLoginScreenState
 
                   child: Column(
                     children: [
-                      // ==================================================
-                      // TOP SPACING
-                      // ==================================================
-
                       SizedBox(
                         height: screenHeight * 0.07,
                       ),
-
-                      // ==================================================
-                      // LOGO
-                      // ==================================================
-
                       _buildLogo(),
 
                       const SizedBox(height: 14),
-
-                      // ==================================================
-                      // TITLE
-                      // ==================================================
 
                       _buildTitle(),
 
                       const SizedBox(height: 6),
 
-                      // ==================================================
-                      // DESCRIPTION
-                      // ==================================================
-
                       _buildDescription(),
 
                       const SizedBox(height: 22),
 
-                      // ==================================================
-                      // LOGIN CARD
-                      // ==================================================
-
                       _buildLoginCard(),
 
                       const SizedBox(height: 22),
-
-                      // ==================================================
-                      // FOOTER
-                      // ==================================================
 
                       _buildFooter(),
                     ],
@@ -209,10 +135,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // LOGO
-  // ==========================================================
 
   Widget _buildLogo() {
     return Container(
@@ -244,10 +166,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // TITLE
-  // ==========================================================
 
   Widget _buildTitle() {
     return Column(
@@ -290,10 +208,6 @@ class _PusdalopLoginScreenState
     );
   }
 
-  // ==========================================================
-  // DESCRIPTION
-  // ==========================================================
-
   Widget _buildDescription() {
     return const Text(
       'Kelola laporan kejadian dan koordinasi\n'
@@ -308,10 +222,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // LOGIN CARD
-  // ==========================================================
 
   Widget _buildLoginCard() {
     return Container(
@@ -343,10 +253,6 @@ class _PusdalopLoginScreenState
           CrossAxisAlignment.start,
 
           children: [
-            // ==================================================
-            // EMAIL
-            // ==================================================
-
             AppTextField(
               label: 'Email',
 
@@ -375,10 +281,6 @@ class _PusdalopLoginScreenState
             ),
 
             const SizedBox(height: 14),
-
-            // ==================================================
-            // PASSWORD
-            // ==================================================
 
             AppTextField(
               label: 'Password',
@@ -430,10 +332,6 @@ class _PusdalopLoginScreenState
             ),
 
             const SizedBox(height: 5),
-
-            // ==================================================
-            // REMEMBER ME + FORGOT PASSWORD
-            // ==================================================
 
             Row(
               children: [
@@ -497,20 +395,12 @@ class _PusdalopLoginScreenState
 
             const SizedBox(height: 12),
 
-            // ==================================================
-            // LOGIN BUTTON
-            // ==================================================
-
             _buildLoginButton(),
           ],
         ),
       ),
     );
   }
-
-  // ==========================================================
-  // LOGIN BUTTON
-  // ==========================================================
 
   Widget _buildLoginButton() {
     return SizedBox(
@@ -578,10 +468,6 @@ class _PusdalopLoginScreenState
       ),
     );
   }
-
-  // ==========================================================
-  // FOOTER
-  // ==========================================================
 
   Widget _buildFooter() {
     return Row(
