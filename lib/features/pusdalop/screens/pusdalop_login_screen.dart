@@ -226,75 +226,52 @@ class _PusdalopLoginScreenState
   Widget _buildLoginCard() {
     return Container(
       width: double.infinity,
-
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: Colors.white,
-
         borderRadius: BorderRadius.circular(13),
-
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(.08),
-
             blurRadius: 20,
-
             offset: const Offset(0, 7),
           ),
         ],
       ),
-
       child: Form(
         key: _formKey,
-
         child: Column(
           crossAxisAlignment:
           CrossAxisAlignment.start,
-
           children: [
             AppTextField(
               label: 'Email',
-
               hintText: 'nama@jemberkab.go.id',
-
               controller: _emailController,
-
               prefixIcon:
               Icons.email_outlined,
-
               keyboardType:
               TextInputType.emailAddress,
-
               validator: (value) {
                 if (value == null ||
                     value.trim().isEmpty) {
                   return 'Email wajib diisi';
                 }
-
                 if (!value.contains('@')) {
                   return 'Format email tidak valid';
                 }
-
                 return null;
               },
             ),
-
             const SizedBox(height: 14),
-
             AppTextField(
               label: 'Password',
-
               hintText: '••••••••••',
-
               controller: _passwordController,
-
               prefixIcon:
               Icons.lock_outline_rounded,
-
               obscureText:
               _obscurePassword,
-
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() {
@@ -302,46 +279,36 @@ class _PusdalopLoginScreenState
                     !_obscurePassword;
                   });
                 },
-
                 icon: Icon(
                   _obscurePassword
                       ? Icons
                       .visibility_off_outlined
                       : Icons
                       .visibility_outlined,
-
                   size: 17,
-
                   color:
                   const Color(0xFF7E91A5),
                 ),
               ),
-
               validator: (value) {
                 if (value == null ||
                     value.isEmpty) {
                   return 'Password wajib diisi';
                 }
-
                 if (value.length < 6) {
                   return 'Password minimal 6 karakter';
                 }
-
                 return null;
               },
             ),
-
             const SizedBox(height: 5),
-
             Row(
               children: [
                 SizedBox(
                   width: 25,
                   height: 25,
-
                   child: Checkbox(
                     value: _rememberMe,
-
                     onChanged: (value) {
                       setState(() {
                         _rememberMe =

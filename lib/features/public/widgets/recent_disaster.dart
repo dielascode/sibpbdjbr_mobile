@@ -22,7 +22,7 @@ class RecentDisasterCard extends StatelessWidget {
                 'DALAM PENANGANAN',
                 style: TextStyle(
                   color: Color(0xFFFF7800),
-                  fontSize: 8,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -30,7 +30,7 @@ class RecentDisasterCard extends StatelessWidget {
                 '08:35 WIB',
                 style: TextStyle(
                   color: Colors.grey.shade600,
-                  fontSize: 8,
+                  fontSize: 10,
                 ),
               ),
             ],
@@ -41,7 +41,7 @@ class RecentDisasterCard extends StatelessWidget {
           const Text(
             'Banjir • Kec. Sumberbaru',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
               color: Color(0xFF25344B),
             ),
@@ -53,7 +53,7 @@ class RecentDisasterCard extends StatelessWidget {
             'Ketinggian 40–70 cm di 3 desa. '
                 'Tim gabungan telah berada di lokasi.',
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 12,
               height: 1.4,
               color: Colors.grey.shade700,
             ),

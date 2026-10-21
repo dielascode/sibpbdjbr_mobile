@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:sibpbdjbr_mobile/features/public/screens/aplikasi_screen.dart';
 
 import 'home_screen.dart';
+import 'aplikasi_screen.dart';
 import 'berita_screen.dart';
+import 'profil_screen.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
 
 class MainScreen extends StatefulWidget {
@@ -19,7 +21,7 @@ class _MainScreenState extends State<MainScreen> {
     HomeScreen(),
     AplikasiScreen(),
     BeritaScreen(),
-    _ProfilPlaceholder(),
+    ProfilScreen(),
   ];
 
   void _changePage(int index) {

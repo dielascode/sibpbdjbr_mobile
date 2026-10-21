@@ -23,7 +23,7 @@ class HomeHeader extends StatelessWidget {
               'BPBD',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 9,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -39,7 +39,7 @@ class HomeHeader extends StatelessWidget {
               Text(
                 'SI-BPBD Jember',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF26364E),
                 ),
@@ -48,7 +48,7 @@ class HomeHeader extends StatelessWidget {
               Text(
                 'Rabu, 30 September 2026',
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   color: Color(0xFF8490A0),
                 ),
               ),
@@ -57,8 +57,8 @@ class HomeHeader extends StatelessWidget {
         ),
 
         Container(
-          width: 36,
-          height: 36,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(9),
@@ -68,7 +68,7 @@ class HomeHeader extends StatelessWidget {
           ),
           child: const Icon(
             Icons.notifications_none_rounded,
-            size: 20,
+            size: 30,
             color: Color(0xFF526278),
           ),
         ),

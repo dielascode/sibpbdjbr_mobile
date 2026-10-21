@@ -50,20 +50,16 @@ class AppTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           validator: validator,
-
           style: const TextStyle(
             fontSize: 10,
             color: Color(0xFF34475D),
           ),
-
           decoration: InputDecoration(
             hintText: hintText,
-
             hintStyle: const TextStyle(
               fontSize: 9,
               color: Color(0xFFA2ADBA),
             ),
-
             prefixIcon: prefixIcon == null
                 ? null
                 : Icon(
@@ -71,17 +67,13 @@ class AppTextField extends StatelessWidget {
               size: 17,
               color: const Color(0xFF7E91A5),
             ),
-
             suffixIcon: suffixIcon,
-
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
-
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 10,
               vertical: 11,
             ),
-
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(

@@ -85,7 +85,7 @@ class HomeScreen extends StatelessWidget {
           child: const Text(
             'Lihat peta',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Color(0xFFFF7900),
             ),
@@ -160,14 +160,14 @@ class _SituationCard extends StatelessWidget {
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 30,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF24344D),
                 ),
               ),
               Icon(
                 icon,
-                size: 16,
+                size: 30,
                 color: iconColor,
               ),
             ],
@@ -177,7 +177,7 @@ class _SituationCard extends StatelessWidget {
             label,
             maxLines: 2,
             style: const TextStyle(
-              fontSize: 9,
+              fontSize: 10,
               color: Color(0xFF68778C),
               height: 1.3,
             ),

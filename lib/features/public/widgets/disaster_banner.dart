@@ -30,7 +30,7 @@ class DisasterBanner extends StatelessWidget {
                   '• STATUS: SIAGA',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 8,
+                    fontSize: 10,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -43,7 +43,7 @@ class DisasterBanner extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   height: 1.15,
                 ),
               ),
@@ -54,7 +54,7 @@ class DisasterBanner extends StatelessWidget {
                 'Siaga Bencana, Lindungi Jember',
                 style: TextStyle(
                   color: Color(0xFFD4DDEC),
-                  fontSize: 10,
+                  fontSize: 12,
                 ),
               ),
 
@@ -79,7 +79,7 @@ class DisasterBanner extends StatelessWidget {
                         'Peningkatan Debit Sungai Bedadung & Potensi Cuaca Ekstrem',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 9,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -94,7 +94,7 @@ class DisasterBanner extends StatelessWidget {
         const SizedBox(height: 10),
 
         Container(
-          height: 55,
+          height: 70,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: const Color(0xFFFF7800),
@@ -127,7 +127,7 @@ class DisasterBanner extends StatelessWidget {
                       'DARURAT 24 JAM',
                       style: TextStyle(
                         color: Colors.white70,
-                        fontSize: 7,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -135,7 +135,7 @@ class DisasterBanner extends StatelessWidget {
                       '112 • Pusdalops BPBD',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

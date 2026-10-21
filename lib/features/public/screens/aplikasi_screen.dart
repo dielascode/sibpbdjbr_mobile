@@ -5,7 +5,6 @@ class AplikasiScreen extends StatelessWidget {
   const AplikasiScreen({super.key});
 
   @override
-  @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenWidth = mediaQuery.size.width;
@@ -34,7 +33,7 @@ class AplikasiScreen extends StatelessWidget {
                   const Text(
                     'Pilih layanan sesuai kebutuhan',
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 14,
                       color: Color(0xFF8A95A5),
                     ),
                   ),
@@ -136,7 +135,7 @@ class AplikasiScreen extends StatelessWidget {
                   'Akses petugas',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -148,7 +147,7 @@ class AplikasiScreen extends StatelessWidget {
                       'masing-masing.',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 8,
+                    fontSize: 14,
                     height: 1.4,
                   ),
                 ),
@@ -165,40 +164,53 @@ class AplikasiScreen extends StatelessWidget {
       const _ServiceItem(
         icon: Icons.cell_tower_rounded,
         title: 'Pusdalops',
+        description:
+        'Laporan dan pemantauan kejadian bencana terkini serta penanganan.',
         color: Color(0xFF214F79),
       ),
-
       const _ServiceItem(
         icon: Icons.inventory_2_outlined,
         title: 'Logistik',
+        description:
+        'Stok logistik darurat, pencatatan bantuan masuk dan alokasi.',
         color: Color(0xFF214F79),
       ),
-
       const _ServiceItem(
         icon: Icons.shield_outlined,
         title: 'Prabencana',
+        description:
+        'Data kesiapsiagaan: Desa Tangguh, DESTANA, dan Kencana.',
         color: Color(0xFF214F79),
       ),
-
       const _ServiceItem(
         icon: Icons.assignment_outlined,
         title: 'Jitupasna',
+        description:
+        'Pengkajian kebutuhan pascabencana dan rencana rehabilitasi.',
         color: Color(0xFF214F79),
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: services.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 9,
-        mainAxisSpacing: 9,
-        childAspectRatio: 1.05,
-      ),
-      itemBuilder: (context, index) {
-        return services[index];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isSmallScreen = constraints.maxWidth < 340;
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: services.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+
+            // Memberi ruang lebih tinggi untuk deskripsi dan tombol.
+            childAspectRatio: isSmallScreen ? 0.78 : 0.82,
+          ),
+          itemBuilder: (context, index) {
+            return services[index];
+          },
+        );
       },
     );
   }
@@ -223,8 +235,8 @@ class AplikasiScreen extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 35,
-              height: 35,
+              width: 45,
+              height: 45,
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(.12),
                 borderRadius: BorderRadius.circular(8),
@@ -232,7 +244,7 @@ class AplikasiScreen extends StatelessWidget {
               child: const Icon(
                 Icons.engineering_outlined,
                 color: Colors.white,
-                size: 19,
+                size: 35,
               ),
             ),
 
@@ -243,10 +255,10 @@ class AplikasiScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Portal Tim Lapangan',
+                    'Akses Khusus Tim TRC',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -254,33 +266,17 @@ class AplikasiScreen extends StatelessWidget {
                   SizedBox(height: 2),
 
                   Text(
-                    'Basarnas dan petugas lapangan',
+                    'Dikhususkan untuk Personel TRC, Basarnas, dan Relawan penanganan cepat di titik koordinat bencana.',
                     style: TextStyle(
                       color: Color(0xFFB9C8D9),
-                      fontSize: 7,
+                      fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-
-            const Text(
-              'Masuk',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(width: 5),
-
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: Colors.white,
-              size: 12,
-            ),
           ],
+
         ),
       ),
     );
@@ -290,18 +286,20 @@ class AplikasiScreen extends StatelessWidget {
 class _ServiceItem extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String description;
   final Color color;
 
   const _ServiceItem({
     required this.icon,
     required this.title,
+    required this.description,
     required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(10),
       onTap: () {
         if (title == 'Pusdalops') {
           Navigator.push(
@@ -313,38 +311,103 @@ class _ServiceItem extends StatelessWidget {
         }
       },
       child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          10,
+          11,
+          10,
+          9,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: const Color(0xFFE1E7EE),
           ),
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(
                 color: const Color(0xFFF0F5FA),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 icon,
                 color: color,
-                size: 21,
+                size: 36,
               ),
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 27),
 
             Text(
               title,
               style: const TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF45556A),
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF25344B),
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            Expanded(
+              child: Text(
+                description,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF7B8797),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 0),
+
+            SizedBox(
+              width: double.infinity,
+              height: 37,
+              child: ElevatedButton(
+                onPressed: () {
+                  if (title == 'Pusdalops') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PusdalopLoginScreen(),
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF12385F),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Masuk',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(width: 5),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 12,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

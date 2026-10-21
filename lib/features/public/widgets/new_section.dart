@@ -57,7 +57,7 @@ class NewsSection extends StatelessWidget {
                 'Lihat semua',
                 style: TextStyle(
                   color: Color(0xFFFF7800),
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -138,12 +138,12 @@ class _NewsCard extends StatelessWidget {
               child: Image.network(
                 image,
                 width: 75,
-                height: 62,
+                height: 82,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) {
                   return Container(
                     width: 75,
-                    height: 62,
+                    height: 82,
                     color: const Color(0xFFE8EDF3),
                     child: const Icon(
                       Icons.image_outlined,
@@ -163,7 +163,7 @@ class _NewsCard extends StatelessWidget {
                   Text(
                     '$date • $location',
                     style: const TextStyle(
-                      fontSize: 7,
+                      fontSize: 12,
                       color: Color(0xFF8A95A5),
                     ),
                   ),
@@ -175,7 +175,7 @@ class _NewsCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                       height: 1.3,
                       color: Color(0xFF26364E),
@@ -190,14 +190,14 @@ class _NewsCard extends StatelessWidget {
                       Text(
                         read,
                         style: const TextStyle(
-                          fontSize: 7,
+                          fontSize: 10,
                           color: Color(0xFF9AA4B2),
                         ),
                       ),
                       const Text(
                         'Baca ›',
                         style: TextStyle(
-                          fontSize: 8,
+                          fontSize: 10,
                           color: Color(0xFF344C68),
                           fontWeight: FontWeight.w700,
                         ),
