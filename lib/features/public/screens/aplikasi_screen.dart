@@ -216,13 +216,7 @@ class AplikasiScreen extends StatelessWidget {
   }
 
   Widget _buildFieldTeamCard() {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () {
-        // TODO:
-        // Buka halaman login portal tim lapangan.
-      },
-      child: Container(
+    return Container( //satu container hanya boleh punya satu child
         width: double.infinity,
         padding: const EdgeInsets.symmetric(
           horizontal: 12,
@@ -232,53 +226,83 @@ class AplikasiScreen extends StatelessWidget {
           color: const Color(0xFF12385F),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Row(
+        child: Column( //disini childnya
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.engineering_outlined,
-                color: Colors.white,
-                size: 35,
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Akses Khusus Tim TRC',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+            Row(
+              children: [
+                //untuk icon
+                Container(
+                  width: 45,
+                  height: 45,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: const Icon(
+                    Icons.engineering_outlined,
+                    color: Colors.white,
+                    size: 35,
+                  ),
+                ),
 
-                  SizedBox(height: 2),
+                const SizedBox(width: 10),
+                //untuk teks
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Akses Khusus Tim TRC',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
 
-                  Text(
-                    'Dikhususkan untuk Personel TRC, Basarnas, dan Relawan penanganan cepat di titik koordinat bencana.',
+                      SizedBox(height: 2),
+
+                      Text(
+                        'Dikhususkan untuk Personel TRC, Basarnas, dan Relawan penanganan cepat di titik koordinat bencana.',
+                        style: TextStyle(
+                          color: Color(0xFFB9C8D9),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                  onPressed: (){
+
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)
+                    )
+                  ),
+                  child: const Text(
+                    "Login Tim Lapangan",
                     style: TextStyle(
-                      color: Color(0xFFB9C8D9),
                       fontSize: 12,
+                      fontWeight: FontWeight.w800
                     ),
-                  ),
-                ],
+                  )
               ),
-            ),
+            )
           ],
-
         ),
-      ),
     );
   }
 }
