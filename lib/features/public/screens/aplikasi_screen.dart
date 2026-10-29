@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sibpbdjbr_mobile/features/pusdalop/screens/pusdalop_login_screen.dart';
+import 'package:sibpbdjbr_mobile/features/logistic/screens/logistic_login_screen.dart';
 
 class AplikasiScreen extends StatelessWidget {
   const AplikasiScreen({super.key});
@@ -333,6 +334,14 @@ class _ServiceItem extends StatelessWidget {
             ),
           );
         }
+        if (title == 'Logistik') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const LogisticLoginScreen(),
+            ),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.fromLTRB(
@@ -402,6 +411,14 @@ class _ServiceItem extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) => const PusdalopLoginScreen(),
+                      ),
+                    );
+                  }
+                  if (title == 'Logistik') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LogisticLoginScreen(),
                       ),
                     );
                   }
