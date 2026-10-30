@@ -32,7 +32,7 @@ class NotifikasiScreen extends StatelessWidget {
                   const Text(
                     'Hari ini',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF42546A),
                     ),
@@ -65,7 +65,7 @@ class NotifikasiScreen extends StatelessWidget {
                   const Text(
                     'Sebelumnya',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF42546A),
                     ),
@@ -153,7 +153,7 @@ class NotifikasiScreen extends StatelessWidget {
               Text(
                 '3 pemberitahuan belum dibaca',
                 style: TextStyle(
-                  fontSize: 7,
+                  fontSize: 12,
                   color: Color(0xFF8A95A5),
                 ),
               ),
@@ -212,7 +212,7 @@ class NotifikasiScreen extends StatelessWidget {
                   'Peringatan dini hujan lebat',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 8,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -222,7 +222,7 @@ class NotifikasiScreen extends StatelessWidget {
                       'di wilayah Jember selatan hingga 18:00 WIB.',
                   style: TextStyle(
                     color: Color(0xFFD8E2ED),
-                    fontSize: 6.5,
+                    fontSize: 10,
                     height: 1.4,
                   ),
                 ),
@@ -231,7 +231,7 @@ class NotifikasiScreen extends StatelessWidget {
                   '10 menit lalu',
                   style: TextStyle(
                     color: Color(0xFFFFA76B),
-                    fontSize: 6,
+                    fontSize: 10,
                   ),
                 ),
               ],
@@ -290,7 +290,7 @@ class NotifikasiScreen extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 8,
+                    fontSize: 12,
                     fontWeight:
                     unread ? FontWeight.w700 : FontWeight.w600,
                     color: const Color(0xFF35475D),
@@ -300,7 +300,7 @@ class NotifikasiScreen extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 6.5,
+                    fontSize: 10,
                     color: Color(0xFF8A95A5),
                   ),
                 ),
@@ -322,7 +322,7 @@ class NotifikasiScreen extends StatelessWidget {
               child: Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 5.5,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: badgeTextColor ??
                       const Color(0xFFFF7800),
@@ -363,7 +363,7 @@ class NotifikasiScreen extends StatelessWidget {
         label: const Text(
           'Tandai semua sudah dibaca',
           style: TextStyle(
-            fontSize: 8,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),

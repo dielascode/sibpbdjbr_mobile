@@ -9,8 +9,7 @@ class NewsSection extends StatelessWidget {
       'date': '18 Mei 2024',
       'location': 'Kec. Puger',
       'title': 'BPBD Jember Gelar Simulasi Gempa Megathrust di Pesisir...',
-      'image':
-      'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800',
+      'image': 'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800',
       'read': 'Dibaca 1.4k kali',
     },
     {
@@ -18,8 +17,7 @@ class NewsSection extends StatelessWidget {
       'date': '17 Mei 2024',
       'location': 'Kec. Sumbersari',
       'title': 'Distribusi Logistik Bantuan untuk Warga Terdampak Angin Puting...',
-      'image':
-      'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=800',
+      'image': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=800',
       'read': 'Dibaca 980 kali',
     },
     {
@@ -27,8 +25,7 @@ class NewsSection extends StatelessWidget {
       'date': '15 Mei 2024',
       'location': 'Kec. Silo',
       'title': 'Uji Coba 4 Sensor Pergerakan Tanah Baru di Wilayah Rawan...',
-      'image':
-      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
+      'image': 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
       'read': 'Dibaca 2.1k kali',
     },
   ];

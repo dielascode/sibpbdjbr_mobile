@@ -248,7 +248,7 @@ class ProfilScreen extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF35475D),
                       ),
@@ -257,7 +257,7 @@ class ProfilScreen extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: Color(0xFF8A95A5),
                       ),
                     ),

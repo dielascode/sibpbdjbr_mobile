@@ -23,32 +23,28 @@ class _BeritaScreenState extends State<BeritaScreen> {
       'date': '30 September 2026',
       'location': 'Kec. Sumberbaru',
       'title': 'Respons cepat banjir di Kecamatan Sumberbaru',
-      'image':
-      'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=1000',
+      'image': 'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=1000',
     },
     {
       'category': 'Kejadian',
       'date': '18 Mei 2024',
       'location': 'Kec. Puger',
       'title': 'BPBD Jember Gelar Simulasi Gempa Megathrust di Pesisir...',
-      'image':
-      'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800',
+      'image': 'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800',
     },
     {
       'category': 'Tanggap Darurat',
       'date': '17 Mei 2024',
       'location': 'Kec. Sumbersari',
       'title': 'Distribusi Logistik Bantuan untuk Warga Terdampak Angin Puting...',
-      'image':
-      'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=800',
+      'image': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=800',
     },
     {
       'category': 'Infrastruktur',
       'date': '15 Mei 2024',
       'location': 'Kec. Silo',
       'title': 'Uji Coba 4 Sensor Pergerakan Tanah Baru di Wilayah Rawan...',
-      'image':
-      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
+      'image': 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
     },
   ];
 
@@ -84,7 +80,7 @@ class _BeritaScreenState extends State<BeritaScreen> {
                       const Text(
                         'Berita terbaru',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF25344B),
                         ),
@@ -125,7 +121,7 @@ class _BeritaScreenState extends State<BeritaScreen> {
                 Text(
                   'Kabar resmi BPBD Kabupaten Jember',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 12,
                     color: Color(0xFF8A95A5),
                   ),
                 ),
@@ -184,7 +180,7 @@ class _BeritaScreenState extends State<BeritaScreen> {
               child: Text(
                 category,
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: selected
                       ? Colors.white
@@ -234,7 +230,7 @@ class _BeritaScreenState extends State<BeritaScreen> {
                   const Text(
                     'KEJADIAN',
                     style: TextStyle(
-                      fontSize: 8,
+                      fontSize: 10,
                       color: Color(0xFFFF7800),
                       fontWeight: FontWeight.w800,
                     ),
@@ -257,7 +253,7 @@ class _BeritaScreenState extends State<BeritaScreen> {
                   Text(
                     '${berita.first['date']} • 09:10 WIB',
                     style: const TextStyle(
-                      fontSize: 8,
+                      fontSize: 12,
                       color: Color(0xFF8C97A5),
                     ),
                   ),
@@ -339,7 +335,7 @@ class _NewsListItem extends StatelessWidget {
                   Text(
                     '${item['date']} • ${item['location']}',
                     style: const TextStyle(
-                      fontSize: 7,
+                      fontSize: 10,
                       color: Color(0xFF8995A5),
                     ),
                   ),
@@ -351,7 +347,7 @@ class _NewsListItem extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       height: 1.3,
                       color: Color(0xFF25344B),
@@ -365,7 +361,7 @@ class _NewsListItem extends StatelessWidget {
                     child: Text(
                       'Baca ›',
                       style: TextStyle(
-                        fontSize: 8,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF344C68),
                       ),

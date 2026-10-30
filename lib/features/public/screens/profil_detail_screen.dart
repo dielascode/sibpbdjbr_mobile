@@ -104,7 +104,7 @@ class ProfilDetailScreen extends StatelessWidget {
           child: Text(
             'Profil BPBD',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF25344B),
             ),
@@ -165,7 +165,7 @@ class ProfilDetailScreen extends StatelessWidget {
                   'BPBD Kabupaten Jember',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -174,7 +174,7 @@ class ProfilDetailScreen extends StatelessWidget {
                   'Tangguh • Tanggap • Tuntas',
                   style: TextStyle(
                     color: Color(0xFFB9C8D9),
-                    fontSize: 10,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -205,7 +205,7 @@ class ProfilDetailScreen extends StatelessWidget {
             'pemulihan, serta koordinasi penanganan bencana '
             'bersama seluruh pihak terkait.',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 12,
           height: 1.55,
           color: Color(0xFF718096),
         ),
@@ -265,7 +265,7 @@ class ProfilDetailScreen extends StatelessWidget {
                     child: Text(
                       tasks[index],
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         height: 1.45,
                         color: Color(0xFF718096),
                       ),
