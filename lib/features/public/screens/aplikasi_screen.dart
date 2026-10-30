@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:sibpbdjbr_mobile/features/pusdalop/screens/pusdalop_login_screen.dart';
-import 'package:sibpbdjbr_mobile/features/logistic/screens/logistic_login_screen.dart';
+import 'package:get/get.dart';
+
+import '../../../app/routes.dart';
 
 class AplikasiScreen extends StatelessWidget {
   const AplikasiScreen({super.key});
@@ -33,10 +34,7 @@ class AplikasiScreen extends StatelessWidget {
 
                   const Text(
                     'Pilih layanan sesuai kebutuhan',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF8A95A5),
-                    ),
+                    style: TextStyle(fontSize: 14, color: Color(0xFF8A95A5)),
                   ),
 
                   const SizedBox(height: 16),
@@ -60,6 +58,7 @@ class AplikasiScreen extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildHeader() {
     return Row(
       children: [
@@ -80,9 +79,7 @@ class AplikasiScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: const Color(0xFFE1E7EE),
-            ),
+            border: Border.all(color: const Color(0xFFE1E7EE)),
           ),
           child: const Icon(
             Icons.help_outline_rounded,
@@ -145,7 +142,7 @@ class AplikasiScreen extends StatelessWidget {
 
                 Text(
                   'Setiap portal menggunakan akun dan hak akses '
-                      'masing-masing.',
+                  'masing-masing.',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 14,
@@ -166,28 +163,27 @@ class AplikasiScreen extends StatelessWidget {
         icon: Icons.cell_tower_rounded,
         title: 'Pusdalops',
         description:
-        'Laporan dan pemantauan kejadian bencana terkini serta penanganan.',
+            'Laporan dan pemantauan kejadian bencana terkini serta penanganan.',
         color: Color(0xFF214F79),
       ),
       const _ServiceItem(
         icon: Icons.inventory_2_outlined,
         title: 'Logistik',
         description:
-        'Stok logistik darurat, pencatatan bantuan masuk dan alokasi.',
+            'Stok logistik darurat, pencatatan bantuan masuk dan alokasi.',
         color: Color(0xFF214F79),
       ),
       const _ServiceItem(
         icon: Icons.shield_outlined,
         title: 'Prabencana',
-        description:
-        'Data kesiapsiagaan: Desa Tangguh, DESTANA, dan Kencana.',
+        description: 'Data kesiapsiagaan: Desa Tangguh, DESTANA, dan Kencana.',
         color: Color(0xFF214F79),
       ),
       const _ServiceItem(
         icon: Icons.assignment_outlined,
         title: 'Jitupasna',
         description:
-        'Pengkajian kebutuhan pascabencana dan rencana rehabilitasi.',
+            'Pengkajian kebutuhan pascabencana dan rencana rehabilitasi.',
         color: Color(0xFF214F79),
       ),
     ];
@@ -217,93 +213,82 @@ class AplikasiScreen extends StatelessWidget {
   }
 
   Widget _buildFieldTeamCard() {
-    return Container( //satu container hanya boleh punya satu child
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 11,
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xFF12385F),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column( //disini childnya
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                //untuk icon
-                Container(
-                  width: 45,
-                  height: 45,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.engineering_outlined,
-                    color: Colors.white,
-                    size: 35,
-                  ),
+    return Container(
+      //satu container hanya boleh punya satu child
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF12385F),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        //disini childnya
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              //untuk icon
+              Container(
+                width: 45,
+                height: 45,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-
-                const SizedBox(width: 10),
-                //untuk teks
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Akses Khusus Tim TRC',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-
-                      SizedBox(height: 2),
-
-                      Text(
-                        'Dikhususkan untuk Personel TRC, Basarnas, dan Relawan penanganan cepat di titik koordinat bencana.',
-                        style: TextStyle(
-                          color: Color(0xFFB9C8D9),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: const Icon(
+                  Icons.engineering_outlined,
+                  color: Colors.white,
+                  size: 35,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                  onPressed: (){
-
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)
-                    )
-                  ),
-                  child: const Text(
-                    "Login Tim Lapangan",
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800
-                    ),
-                  )
               ),
-            )
-          ],
-        ),
+
+              const SizedBox(width: 10),
+              //untuk teks
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Akses Khusus Tim TRC',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+
+                    SizedBox(height: 2),
+
+                    Text(
+                      'Dikhususkan untuk Personel TRC, Basarnas, dan Relawan penanganan cepat di titik koordinat bencana.',
+                      style: TextStyle(color: Color(0xFFB9C8D9), fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                "Login Tim Lapangan",
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -327,35 +312,18 @@ class _ServiceItem extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onTap: () {
         if (title == 'Pusdalops') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const PusdalopLoginScreen(),
-            ),
-          );
+          Get.toNamed(AppRoutes.pusdalopLogin);
         }
         if (title == 'Logistik') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const LogisticLoginScreen(),
-            ),
-          );
+          Get.toNamed(AppRoutes.logisticLogin);
         }
       },
       child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          10,
-          11,
-          10,
-          9,
-        ),
+        padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: const Color(0xFFE1E7EE),
-          ),
+          border: Border.all(color: const Color(0xFFE1E7EE)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,11 +335,7 @@ class _ServiceItem extends StatelessWidget {
                 color: const Color(0xFFF0F5FA),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                icon,
-                color: color,
-                size: 36,
-              ),
+              child: Icon(icon, color: color, size: 36),
             ),
 
             const SizedBox(height: 27),
@@ -392,10 +356,7 @@ class _ServiceItem extends StatelessWidget {
                 description,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF7B8797),
-                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF7B8797)),
               ),
             ),
 
@@ -407,20 +368,10 @@ class _ServiceItem extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () {
                   if (title == 'Pusdalops') {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PusdalopLoginScreen(),
-                      ),
-                    );
+                    Get.toNamed(AppRoutes.pusdalopLogin);
                   }
                   if (title == 'Logistik') {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LogisticLoginScreen(),
-                      ),
-                    );
+                    Get.toNamed(AppRoutes.logisticLogin);
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -443,10 +394,7 @@ class _ServiceItem extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: 5),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 12,
-                    ),
+                    Icon(Icons.arrow_forward_rounded, size: 12),
                   ],
                 ),
               ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:get/get.dart';
 import 'app/routes.dart';
 
 void main() {
@@ -11,14 +11,14 @@ class SIBPBDApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       debugShowCheckedModeBanner: false,
 
       title: 'SI-BPBD Jember',
 
       initialRoute: AppRoutes.home,
 
-      onGenerateRoute: AppRoutes.generateRoute,
+      getPages: AppPages.pages,
     );
   }
 }
