@@ -154,129 +154,107 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
                 ),
               ),
             ),
-            TextButton.icon(
-              onPressed: controller.getCurrentLocation,
-              icon: const Icon(Icons.my_location, size: 15, color: orange),
-              label: const Text(
-                'Perbarui',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: orange,
-                  fontWeight: FontWeight.w700,
+            Obx(
+              () => TextButton.icon(
+                onPressed: controller.isLoadingLocation.value
+                    ? null
+                    : controller.getCurrentLocation,
+                icon: controller.isLoadingLocation.value
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: orange,
+                        ),
+                      )
+                    : const Icon(Icons.my_location, size: 15, color: orange),
+                label: Text(
+                  controller.isLoadingLocation.value ? 'Memuat...' : 'Perbarui',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: orange,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
           ],
         ),
+
         const SizedBox(height: 5),
 
+        // Peta dan koordinat
         Obx(() {
           final location = controller.selectedLocation.value;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 280,
-                child: FlutterMap(
-                  mapController: controller.mapController,
-                  options: MapOptions(
-                    initialCenter: LatLng(-8.1724, 113.7000),
-                    initialZoom: 15,
-                    onMapReady: controller.onMapReady,
-                    onTap: (tapPosition, point) {
-                      controller.selectMapLocation(point);
-                    },
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.sibpbdjbr_mobile',
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  height: 280,
+                  child: FlutterMap(
+                    mapController: controller.mapController,
+                    options: MapOptions(
+                      initialCenter: location,
+                      initialZoom: 15,
+                      onMapReady: controller.onMapReady,
+                      onTap: (tapPosition, point) {
+                        controller.selectMapLocation(point);
+                      },
                     ),
-
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: location,
-                          width: 45,
-                          height: 45,
-                          child: const Icon(
-                            Icons.location_pin,
-                            color: Colors.red,
-                            size: 42,
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.example.sibpbdjbr_mobile',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: location,
+                            width: 45,
+                            height: 45,
+                            child: const Icon(
+                              Icons.location_pin,
+                              color: Colors.red,
+                              size: 42,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-
-                    RichAttributionWidget(
-                      attributions: [
-                        TextSourceAttribution('OpenStreetMap contributors'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Text('Latitude: ${location.latitude.toStringAsFixed(6)}'),
-
-              Text('Longitude: ${location.longitude.toStringAsFixed(6)}'),
-            ],
-          );
-        }),
-
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            height: 220,
-            child: Obx(
-              () => FlutterMap(
-                options: MapOptions(
-                  initialCenter: LatLng(-8.1724, 113.7000),
-                  initialZoom: 15,
-                  onTap: (tapPosition, point) {
-                    // Simpan koordinat titik yang dipilih
-                    controller.updateLocation(point);
-                  },
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.sibpbdjbr_mobile',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: LatLng(-8.1724, 113.7000),
-                        width: 45,
-                        height: 45,
-                        child: const Icon(
-                          Icons.location_pin,
-                          color: Colors.red,
-                          size: 40,
-                        ),
+                        ],
+                      ),
+                      RichAttributionWidget(
+                        attributions: [
+                          TextSourceAttribution('OpenStreetMap contributors'),
+                        ],
                       ),
                     ],
                   ),
-                  RichAttributionWidget(
-                    attributions: [
-                      TextSourceAttribution('OpenStreetMap contributors'),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Ketuk peta untuk menentukan titik lokasi kejadian.',
-          style: TextStyle(fontSize: 10, color: Color(0xFF718096)),
-        ),
+
+              const SizedBox(height: 10),
+
+              Text(
+                'Latitude: ${location.latitude.toStringAsFixed(6)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              Text(
+                'Longitude: ${location.longitude.toStringAsFixed(6)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+
+              const SizedBox(height: 5),
+
+              const Text(
+                'Ketuk peta untuk menentukan titik lokasi kejadian.',
+                style: TextStyle(fontSize: 10, color: Color(0xFF718096)),
+              ),
+            ],
+          );
+        }),
       ],
     );
   }
