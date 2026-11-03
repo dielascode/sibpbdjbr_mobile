@@ -58,7 +58,7 @@ class _PusdalopLoginScreenState
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => const PusdalopDashboardScreen(),
+        builder: (_) => const PusdalopsDashboardScreen(),
       ),
     );
   }
