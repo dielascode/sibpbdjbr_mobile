@@ -66,13 +66,6 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
           Expanded(child: _ReportCountCard(title: 'Transaksi keluar', count: outgoing.length, amount: outgoing.fold<int>(0, (sum, tx) => sum + tx.lines.length), color: logisticOrange, icon: Icons.north_east_rounded, onTap: () {})),
         ]),
         const SizedBox(height: 9),
-        LogisticCard(padding: const EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          const Text('Arus transaksi per minggu', style: TextStyle(fontSize: 12, color: logisticNavy, fontWeight: FontWeight.w900)), const SizedBox(height: 12),
-          _ReportWeeklyChart(transactions: txs, endDay: periodEnd.day),
-          const SizedBox(height: 10), const Row(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-            Icon(Icons.circle, color: logisticNavy, size: 8), SizedBox(width: 5), Text('Masuk', style: TextStyle(fontSize: 9.5, color: logisticMute, fontWeight: FontWeight.w700)), SizedBox(width: 14), Icon(Icons.circle, color: logisticOrange, size: 8), SizedBox(width: 5), Text('Keluar', style: TextStyle(fontSize: 9.5, color: logisticMute, fontWeight: FontWeight.w700)),
-          ]),
-        ])),
         const LogisticSectionTitle('Rekap per jenis barang'),
         if (rows.isEmpty) const LogisticCard(child: Text('Belum ada transaksi pada periode ini.', style: TextStyle(color: logisticMute, fontSize: 11))),
         if (rows.isNotEmpty) LogisticCard(padding: const EdgeInsets.all(0), child: Column(children: <Widget>[

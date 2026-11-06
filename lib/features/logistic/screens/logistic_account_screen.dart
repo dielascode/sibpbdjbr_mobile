@@ -54,7 +54,7 @@ class LogisticAccountScreen extends StatelessWidget {
           ));
           if (sure == true && context.mounted) Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const LogisticLoginScreen()));
         }),
-        const SizedBox(height: 12), const Center(child: Text('Versi prototipe 1.0.0 · BPBD Kabupaten Jember', style: TextStyle(color: logisticMute, fontSize: 9.5))),
+        const SizedBox(height: 12), const Center(child: Text('BPBD Kabupaten Jember', style: TextStyle(color: logisticMute, fontSize: 9.5))),
       ]),
     );
   });

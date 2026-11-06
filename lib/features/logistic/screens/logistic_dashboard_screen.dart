@@ -106,14 +106,6 @@ class LogisticDashboardScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: _AlertMetric(count: expiredCount, label: 'Batch kedaluwarsa', icon: Icons.event_busy_outlined, color: logisticBad50, iconColor: logisticBad, onTap: () => _open(context, const LogisticNotificationsScreen(initialFilter: 'expired')))),
             ]),
-            const LogisticSectionTitle('Penerimaan & pengeluaran'),
-            LogisticCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Text('Jumlah transaksi per minggu · ${logisticMonthLabel(today)}', style: const TextStyle(fontSize: 10.5, color: logisticMute, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              _WeeklyChart(transactions: monthTransactions),
-              const SizedBox(height: 10),
-              Center(child: TextButton.icon(onPressed: () => _open(context, const LogisticReportScreen()), icon: const Icon(Icons.chevron_right_rounded, size: 16), label: const Text('Buka laporan bulanan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)), style: TextButton.styleFrom(foregroundColor: logisticNavy))),
-            ])),
             LogisticSectionTitle('Peringatan stok', actionLabel: 'Lihat semua', onAction: () => _open(context, const LogisticNotificationsScreen())),
             if (alerts.isEmpty)
               const LogisticCard(child: Text('Tidak ada peringatan stok saat ini.', style: TextStyle(color: logisticMute, fontSize: 12)))

@@ -35,8 +35,8 @@ const List<String> logisticOfficers = <String>[
   'Dewi Lestari', 'Bagas Pratama', 'Yoga Santoso', 'Maya Anggraini',
 ];
 const Map<String, String> logisticWarehouses = <String, String>{
-  'G1': 'Gudang Utama',
-  'G2': 'Gudang Penyangga',
+  'G1': 'Gudang 1',
+  'G2': 'Gudang 2',
 };
 
 String logisticWarehouseName(String id) => logisticWarehouses[id] ?? id;
