@@ -11,6 +11,7 @@ import '../features/public/screens/profil_detail_screen.dart';
 import '../features/public/screens/notifikasi_screen.dart';
 import '../features/pusdalop/screens/pusdalop_login_screen.dart';
 import '../features/pusdalop/screens/pusdalop_dashboard_screen.dart';
+import '../features/pusdalop/screens/buat_laporan.dart';
 import '../features/logistic/screens/logistic_login_screen.dart';
 
 abstract class AppRoutes {
@@ -25,6 +26,7 @@ abstract class AppRoutes {
   static const pusdalopLogin = '/pusdalop/login';
   static const logisticLogin = '/logistic/login';
   static const pusdalopDashboard = '/pusdalop/dashboard';
+  static const buatLaporan = '/pusdalop/buat-laporan';
 }
 
 class AppPages {
@@ -71,7 +73,11 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.pusdalopDashboard,
-      page: () => const PusdalopDashboardScreen(),
+      page: () => const PusdalopsDashboardScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.buatLaporan,
+      page: () => const BuatLaporanScreen(),
     ),
   ];
 }
