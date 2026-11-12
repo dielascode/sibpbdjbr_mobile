@@ -16,92 +16,461 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
   String _warehouse = 'all';
 
   @override
-  void initState() { super.initState(); final now = DateTime.now(); _year = now.year; _month = now.month; }
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _year = now.year;
+    _month = now.month;
+  }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: LogisticStore.instance, builder: (context, _) {
-    final store = LogisticStore.instance;
-    final now = DateTime.now();
-    final start = DateTime(_year, _month, 1);
-    final end = DateTime(_year, _month + 1, 0);
-    final periodEnd = (_year == now.year && _month == now.month) ? now : end;
-    final startKey = logisticDateKey(start);
-    final endKey = logisticDateKey(periodEnd);
-    final txs = store.transactions.where((t) => t.date.compareTo(startKey) >= 0 && t.date.compareTo(endKey) <= 0 && (_warehouse == 'all' || t.warehouseId == _warehouse)).toList()
-      ..sort((a, b) => '${b.date}${b.time}'.compareTo('${a.date}${a.time}'));
-    final incoming = txs.where((t) => t.isIncoming).toList();
-    final outgoing = txs.where((t) => !t.isIncoming).toList();
-    final rows = <_ReportItemRow>[];
-    for (final item in store.items) {
-      var qtyIn = 0; var qtyOut = 0;
-      for (final tx in txs) {
-        for (final line in tx.lines.where((l) => l.itemId == item.id)) {
-          if (tx.isIncoming) { qtyIn += line.quantity; } else { qtyOut += line.quantity; }
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: LogisticStore.instance,
+    builder: (context, _) {
+      final store = LogisticStore.instance;
+      final now = DateTime.now();
+      final start = DateTime(_year, _month, 1);
+      final end = DateTime(_year, _month + 1, 0);
+      final periodEnd = (_year == now.year && _month == now.month) ? now : end;
+      final startKey = logisticDateKey(start);
+      final endKey = logisticDateKey(periodEnd);
+      final txs =
+          store.transactions
+              .where(
+                (t) =>
+                    t.date.compareTo(startKey) >= 0 &&
+                    t.date.compareTo(endKey) <= 0 &&
+                    (_warehouse == 'all' || t.warehouseId == _warehouse),
+              )
+              .toList()
+            ..sort(
+              (a, b) => '${b.date}${b.time}'.compareTo('${a.date}${a.time}'),
+            );
+      final incoming = txs.where((t) => t.isIncoming).toList();
+      final outgoing = txs.where((t) => !t.isIncoming).toList();
+      final rows = <_ReportItemRow>[];
+      for (final item in store.items) {
+        var qtyIn = 0;
+        var qtyOut = 0;
+        for (final tx in txs) {
+          for (final line in tx.lines.where((l) => l.itemId == item.id)) {
+            if (tx.isIncoming) {
+              qtyIn += line.quantity;
+            } else {
+              qtyOut += line.quantity;
+            }
+          }
         }
+        if (qtyIn > 0 || qtyOut > 0)
+          rows.add(
+            _ReportItemRow(item: item, incoming: qtyIn, outgoing: qtyOut),
+          );
       }
-      if (qtyIn > 0 || qtyOut > 0) rows.add(_ReportItemRow(item: item, incoming: qtyIn, outgoing: qtyOut));
-    }
-    final bySource = <String, int>{};
-    final byRecipient = <String, int>{};
-    final byOfficer = <String, int>{};
-    for (final tx in incoming) { bySource[tx.sourceLabel] = (bySource[tx.sourceLabel] ?? 0) + 1; }
-    for (final tx in outgoing) { final key = '${tx.recipient ?? '—'} — ${tx.organization ?? '—'}'; byRecipient[key] = (byRecipient[key] ?? 0) + 1; }
-    for (final tx in txs) { byOfficer[tx.officer] = (byOfficer[tx.officer] ?? 0) + 1; }
-    return Scaffold(
-      backgroundColor: logisticBg,
-      appBar: const LogisticAppBar(title: 'Laporan Bulanan', subtitle: 'Rekap penerimaan, pengeluaran, dan saldo kegiatan'),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: <Widget>[
-        LogisticCard(padding: const EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          const Text('Periode laporan', style: TextStyle(color: logisticNavy, fontSize: 12, fontWeight: FontWeight.w900)), const SizedBox(height: 12),
-          Row(children: <Widget>[
-            Expanded(child: LogisticDropdown<int>(label: 'Bulan', value: _month, items: List<DropdownMenuItem<int>>.generate(12, (i) => DropdownMenuItem<int>(value: i + 1, child: Text(logisticMonths[i]))), onChanged: (v) => setState(() { _month = v ?? now.month; if (_year == now.year && _month > now.month) _month = now.month; }))),
-            const SizedBox(width: 9), Expanded(child: LogisticDropdown<int>(label: 'Tahun', value: _year, items: <int>[now.year - 1, now.year].map((y) => DropdownMenuItem<int>(value: y, child: Text('$y'))).toList(), onChanged: (v) => setState(() { _year = v ?? now.year; if (_year == now.year && _month > now.month) _month = now.month; }))),
-          ]), const SizedBox(height: 12),
-          LogisticDropdown<String>(label: 'Gudang', value: _warehouse, items: <DropdownMenuItem<String>>[const DropdownMenuItem(value: 'all', child: Text('Semua gudang')), ...logisticWarehouses.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))], onChanged: (v) => setState(() => _warehouse = v ?? 'all')),
-          const SizedBox(height: 10), Text('Periode: 1–${periodEnd.day} ${logisticMonths[_month - 1]} $_year', style: const TextStyle(color: logisticMute, fontSize: 10, fontWeight: FontWeight.w700)),
-        ])),
-        const LogisticSectionTitle('Ringkasan transaksi'),
-        Row(children: <Widget>[
-          Expanded(child: _ReportCountCard(title: 'Transaksi masuk', count: incoming.length, amount: incoming.fold<int>(0, (sum, tx) => sum + tx.lines.length), color: logisticNavy, icon: Icons.south_west_rounded, onTap: () {})), const SizedBox(width: 9),
-          Expanded(child: _ReportCountCard(title: 'Transaksi keluar', count: outgoing.length, amount: outgoing.fold<int>(0, (sum, tx) => sum + tx.lines.length), color: logisticOrange, icon: Icons.north_east_rounded, onTap: () {})),
-        ]),
-        const SizedBox(height: 9),
-        const LogisticSectionTitle('Rekap per jenis barang'),
-        if (rows.isEmpty) const LogisticCard(child: Text('Belum ada transaksi pada periode ini.', style: TextStyle(color: logisticMute, fontSize: 11))),
-        if (rows.isNotEmpty) LogisticCard(padding: const EdgeInsets.all(0), child: Column(children: <Widget>[
-          Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), decoration: const BoxDecoration(color: logisticNavy50, borderRadius: BorderRadius.vertical(top: Radius.circular(16))), child: const Row(children: <Widget>[Expanded(flex: 4, child: Text('Barang', style: TextStyle(fontSize: 9.5, color: logisticNavy, fontWeight: FontWeight.w900))), Expanded(child: Text('Masuk', textAlign: TextAlign.end, style: TextStyle(fontSize: 9, color: logisticNavy, fontWeight: FontWeight.w900))), Expanded(child: Text('Keluar', textAlign: TextAlign.end, style: TextStyle(fontSize: 9, color: logisticNavy, fontWeight: FontWeight.w900)))])),
-          for (int i = 0; i < rows.length; i++) Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11), decoration: BoxDecoration(border: i == rows.length - 1 ? null : const Border(bottom: BorderSide(color: logisticLine))), child: Row(children: <Widget>[
-            Expanded(flex: 4, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(rows[i].item.name, style: const TextStyle(fontSize: 10, color: logisticInk, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(rows[i].item.unit, style: const TextStyle(fontSize: 9, color: logisticMute))])),
-            Expanded(child: Text(logisticNumber(rows[i].incoming), textAlign: TextAlign.end, style: const TextStyle(fontSize: 10, color: logisticOk, fontWeight: FontWeight.w900))),
-            Expanded(child: Text(logisticNumber(rows[i].outgoing), textAlign: TextAlign.end, style: const TextStyle(fontSize: 10, color: logisticNavy, fontWeight: FontWeight.w900))),
-          ])),
-        ])),
-        const LogisticSectionTitle('Sumber bantuan'),
-        _RankingCard(values: bySource),
-        const LogisticSectionTitle('Penerima penyaluran'),
-        _RankingCard(values: byRecipient),
-        const LogisticSectionTitle('Aktivitas petugas'),
-        _RankingCard(values: byOfficer),
-        const SizedBox(height: 16),
-        LogisticCard(color: logisticWarn50, borderColor: logisticWarn50, child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Icon(Icons.info_outline_rounded, color: logisticWarn, size: 18), SizedBox(width: 9), Expanded(child: Text('Laporan ini merupakan rekap prototipe berbasis data contoh yang tersimpan sementara di aplikasi. Ekspor PDF/Excel dan sinkronisasi server belum diaktifkan.', style: TextStyle(fontSize: 10.5, color: logisticWarn, height: 1.45, fontWeight: FontWeight.w600)))])),
-        const SizedBox(height: 12), Row(children: <Widget>[
-          Expanded(child: LogisticPrimaryButton(label: 'Ekspor PDF', icon: Icons.picture_as_pdf_outlined, outline: true, onPressed: () => logisticMessage(context, 'Ekspor PDF belum dikonfigurasi pada prototype ini.'))), const SizedBox(width: 8),
-          Expanded(child: LogisticPrimaryButton(label: 'Ekspor Excel', icon: Icons.table_chart_outlined, onPressed: () => logisticMessage(context, 'Ekspor Excel belum dikonfigurasi pada prototype ini.'))),
-        ]),
-      ]),
-    );
+      final bySource = <String, int>{};
+      final byRecipient = <String, int>{};
+      final byOfficer = <String, int>{};
+      for (final tx in incoming) {
+        bySource[tx.sourceLabel] = (bySource[tx.sourceLabel] ?? 0) + 1;
+      }
+      for (final tx in outgoing) {
+        final key = '${tx.recipient ?? '—'} — ${tx.organization ?? '—'}';
+        byRecipient[key] = (byRecipient[key] ?? 0) + 1;
+      }
+      for (final tx in txs) {
+        byOfficer[tx.officer] = (byOfficer[tx.officer] ?? 0) + 1;
+      }
+      return Scaffold(
+        backgroundColor: logisticBg,
+        appBar: const LogisticAppBar(
+          title: 'Laporan Bulanan',
+          subtitle: 'Rekap penerimaan, pengeluaran, dan saldo kegiatan',
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: <Widget>[
+            LogisticCard(
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Periode laporan',
+                    style: TextStyle(
+                      color: logisticNavy,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: LogisticDropdown<int>(
+                          label: 'Bulan',
+                          value: _month,
+                          items: List<DropdownMenuItem<int>>.generate(
+                            12,
+                            (i) => DropdownMenuItem<int>(
+                              value: i + 1,
+                              child: Text(logisticMonths[i]),
+                            ),
+                          ),
+                          onChanged: (v) => setState(() {
+                            _month = v ?? now.month;
+                            if (_year == now.year && _month > now.month)
+                              _month = now.month;
+                          }),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: LogisticDropdown<int>(
+                          label: 'Tahun',
+                          value: _year,
+                          items: <int>[now.year - 1, now.year]
+                              .map(
+                                (y) => DropdownMenuItem<int>(
+                                  value: y,
+                                  child: Text('$y'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) => setState(() {
+                            _year = v ?? now.year;
+                            if (_year == now.year && _month > now.month)
+                              _month = now.month;
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  LogisticDropdown<String>(
+                    label: 'Gudang',
+                    value: _warehouse,
+                    items: <DropdownMenuItem<String>>[
+                      const DropdownMenuItem(
+                        value: 'all',
+                        child: Text('Semua gudang'),
+                      ),
+                      ...logisticWarehouses.entries.map(
+                        (e) => DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _warehouse = v ?? 'all'),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Periode: 1–${periodEnd.day} ${logisticMonths[_month - 1]} $_year',
+                    style: const TextStyle(
+                      color: logisticMute,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const LogisticSectionTitle('Ringkasan transaksi'),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _ReportCountCard(
+                    title: 'Transaksi masuk',
+                    count: incoming.length,
+                    amount: incoming.fold<int>(
+                      0,
+                      (sum, tx) => sum + tx.lines.length,
+                    ),
+                    color: logisticNavy,
+                    icon: Icons.south_west_rounded,
+                    onTap: () {},
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _ReportCountCard(
+                    title: 'Transaksi keluar',
+                    count: outgoing.length,
+                    amount: outgoing.fold<int>(
+                      0,
+                      (sum, tx) => sum + tx.lines.length,
+                    ),
+                    color: logisticOrange,
+                    icon: Icons.north_east_rounded,
+                    onTap: () {},
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            const LogisticSectionTitle('Rekap per jenis barang'),
+            if (rows.isEmpty)
+              const LogisticCard(
+                child: Text(
+                  'Belum ada transaksi pada periode ini.',
+                  style: TextStyle(color: logisticMute, fontSize: 11),
+                ),
+              ),
+            if (rows.isNotEmpty)
+              LogisticCard(
+                padding: const EdgeInsets.all(0),
+                child: Column(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 10,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: logisticNavy50,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(16),
+                        ),
+                      ),
+                      child: const Row(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 4,
+                            child: Text(
+                              'Barang',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: logisticNavy,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              'Masuk',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: logisticNavy,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              'Keluar',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: logisticNavy,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (int i = 0; i < rows.length; i++)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          border: i == rows.length - 1
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: logisticLine),
+                                ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    rows[i].item.name,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: logisticInk,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    rows[i].item.unit,
+                                    style: const TextStyle(
+                                      fontSize: 9,
+                                      color: logisticMute,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                logisticNumber(rows[i].incoming),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: logisticOk,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                logisticNumber(rows[i].outgoing),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: logisticNavy,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const LogisticSectionTitle('Sumber bantuan'),
+            _RankingCard(values: bySource),
+            const LogisticSectionTitle('Penerima penyaluran'),
+            _RankingCard(values: byRecipient),
+            const LogisticSectionTitle('Aktivitas petugas'),
+            _RankingCard(values: byOfficer),
+            const SizedBox(height: 16),
+            LogisticCard(
+              color: logisticWarn50,
+              borderColor: logisticWarn50,
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: logisticWarn,
+                    size: 18,
+                  ),
+                  SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'Laporan ini merupakan rekap prototipe berbasis data contoh yang tersimpan sementara di aplikasi. Ekspor PDF/Excel dan sinkronisasi server belum diaktifkan.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: logisticWarn,
+                        height: 1.45,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: LogisticPrimaryButton(
+                    label: 'Ekspor PDF',
+                    icon: Icons.picture_as_pdf_outlined,
+                    outline: true,
+                    onPressed: () => logisticMessage(
+                      context,
+                      'Ekspor PDF belum dikonfigurasi pada prototype ini.',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: LogisticPrimaryButton(
+                    label: 'Ekspor Excel',
+                    icon: Icons.table_chart_outlined,
+                    onPressed: () => logisticMessage(
+                      context,
+                      'Ekspor Excel belum dikonfigurasi pada prototype ini.',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _ReportItemRow {
+  final LogisticItem item;
+  final int incoming;
+  final int outgoing;
+  const _ReportItemRow({
+    required this.item,
+    required this.incoming,
+    required this.outgoing,
   });
 }
 
-class _ReportItemRow { final LogisticItem item; final int incoming; final int outgoing; const _ReportItemRow({required this.item, required this.incoming, required this.outgoing}); }
-
 class _ReportCountCard extends StatelessWidget {
-  final String title; final int count; final int amount; final Color color; final IconData icon; final VoidCallback onTap;
-  const _ReportCountCard({required this.title, required this.count, required this.amount, required this.color, required this.icon, required this.onTap});
+  final String title;
+  final int count;
+  final int amount;
+  final Color color;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _ReportCountCard({
+    required this.title,
+    required this.count,
+    required this.amount,
+    required this.color,
+    required this.icon,
+    required this.onTap,
+  });
   @override
-  Widget build(BuildContext context) => LogisticCard(color: color, borderColor: color, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-    Icon(icon, size: 17, color: color == logisticOrange ? logisticNavy : Colors.white70), const SizedBox(height: 8), Text('$count', style: TextStyle(fontSize: 27, color: color == logisticOrange ? logisticNavy : Colors.white, fontWeight: FontWeight.w900, height: 1)), const SizedBox(height: 4), Text(title, style: TextStyle(color: color == logisticOrange ? logisticNavy : Colors.white70, fontSize: 10, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text('$amount baris item', style: TextStyle(color: color == logisticOrange ? logisticNavy : Colors.white60, fontSize: 9.5)),
-  ]));
+  Widget build(BuildContext context) => LogisticCard(
+    color: color,
+    borderColor: color,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(
+          icon,
+          size: 17,
+          color: color == logisticOrange ? logisticNavy : Colors.white70,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '$count',
+          style: TextStyle(
+            fontSize: 27,
+            color: color == logisticOrange ? logisticNavy : Colors.white,
+            fontWeight: FontWeight.w900,
+            height: 1,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: TextStyle(
+            color: color == logisticOrange ? logisticNavy : Colors.white70,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          '$amount baris item',
+          style: TextStyle(
+            color: color == logisticOrange ? logisticNavy : Colors.white60,
+            fontSize: 9.5,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RankingCard extends StatelessWidget {
@@ -109,41 +478,159 @@ class _RankingCard extends StatelessWidget {
   const _RankingCard({required this.values});
   @override
   Widget build(BuildContext context) {
-    final entries = values.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    if (entries.isEmpty) return const LogisticCard(child: Text('Belum ada data pada periode ini.', style: TextStyle(color: logisticMute, fontSize: 10.5)));
-    return LogisticCard(padding: const EdgeInsets.all(12), child: Column(children: <Widget>[
-      for (int i = 0; i < entries.length; i++) Padding(padding: EdgeInsets.only(bottom: i == entries.length - 1 ? 0 : 10), child: Row(children: <Widget>[
-        Expanded(child: Text(entries[i].key, style: const TextStyle(fontSize: 10.5, color: logisticInk, fontWeight: FontWeight.w700))), const SizedBox(width: 10), Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: logisticNavy50, borderRadius: BorderRadius.circular(8)), child: Text('${entries[i].value} transaksi', style: const TextStyle(fontSize: 9, color: logisticNavy, fontWeight: FontWeight.w900))),
-      ])),
-    ]));
+    final entries = values.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (entries.isEmpty)
+      return const LogisticCard(
+        child: Text(
+          'Belum ada data pada periode ini.',
+          style: TextStyle(color: logisticMute, fontSize: 10.5),
+        ),
+      );
+    return LogisticCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: <Widget>[
+          for (int i = 0; i < entries.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == entries.length - 1 ? 0 : 10,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      entries[i].key,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: logisticInk,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: logisticNavy50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${entries[i].value} transaksi',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        color: logisticNavy,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
 class _ReportWeeklyChart extends StatelessWidget {
-  final List<LogisticTransaction> transactions; final int endDay;
+  final List<LogisticTransaction> transactions;
+  final int endDay;
   const _ReportWeeklyChart({required this.transactions, required this.endDay});
   @override
   Widget build(BuildContext context) {
     final groups = <Map<String, int>>[];
     for (int from = 1; from <= endDay; from += 7) {
       final to = from + 6 < endDay ? from + 6 : endDay;
-      final ins = transactions.where((tx) => tx.isIncoming && int.parse(tx.date.substring(8, 10)) >= from && int.parse(tx.date.substring(8, 10)) <= to).length;
-      final outs = transactions.where((tx) => !tx.isIncoming && int.parse(tx.date.substring(8, 10)) >= from && int.parse(tx.date.substring(8, 10)) <= to).length;
+      final ins = transactions
+          .where(
+            (tx) =>
+                tx.isIncoming &&
+                int.parse(tx.date.substring(8, 10)) >= from &&
+                int.parse(tx.date.substring(8, 10)) <= to,
+          )
+          .length;
+      final outs = transactions
+          .where(
+            (tx) =>
+                !tx.isIncoming &&
+                int.parse(tx.date.substring(8, 10)) >= from &&
+                int.parse(tx.date.substring(8, 10)) <= to,
+          )
+          .length;
       groups.add(<String, int>{'from': from, 'to': to, 'in': ins, 'out': outs});
     }
-    final maxValue = groups.fold<int>(1, (max, group) => [max, group['in']!, group['out']!].reduce((a, b) => a > b ? a : b));
-    return SizedBox(height: 125, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-      for (final group in groups) Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, children: <Widget>[
-        Expanded(child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[_Bar(value: group['in']!, maxValue: maxValue, color: logisticNavy), const SizedBox(width: 3), _Bar(value: group['out']!, maxValue: maxValue, color: logisticOrange)])),
-        const SizedBox(height: 6), Text('${group['from']}–${group['to']}', style: const TextStyle(fontSize: 8, color: logisticMute, fontWeight: FontWeight.w700)),
-      ])),
-    ]));
+    final maxValue = groups.fold<int>(
+      1,
+      (max, group) =>
+          [max, group['in']!, group['out']!].reduce((a, b) => a > b ? a : b),
+    );
+    return SizedBox(
+      height: 125,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          for (final group in groups)
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        _Bar(
+                          value: group['in']!,
+                          maxValue: maxValue,
+                          color: logisticNavy,
+                        ),
+                        const SizedBox(width: 3),
+                        _Bar(
+                          value: group['out']!,
+                          maxValue: maxValue,
+                          color: logisticOrange,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${group['from']}–${group['to']}',
+                    style: const TextStyle(
+                      fontSize: 8,
+                      color: logisticMute,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
 class _Bar extends StatelessWidget {
-  final int value; final int maxValue; final Color color;
-  const _Bar({required this.value, required this.maxValue, required this.color});
+  final int value;
+  final int maxValue;
+  final Color color;
+  const _Bar({
+    required this.value,
+    required this.maxValue,
+    required this.color,
+  });
   @override
-  Widget build(BuildContext context) => Container(width: 10, height: value == 0 ? 4.0 : (value / maxValue * 76).clamp(4, 76).toDouble(), decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.vertical(top: Radius.circular(4))));
+  Widget build(BuildContext context) => Container(
+    width: 10,
+    height: value == 0 ? 4.0 : (value / maxValue * 76).clamp(4, 76).toDouble(),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+    ),
+  );
 }

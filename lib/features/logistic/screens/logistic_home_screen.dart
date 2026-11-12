@@ -20,12 +20,18 @@ class _LogisticHomeScreenState extends State<LogisticHomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: logisticBg,
-    body: IndexedStack(index: _index, children: const <Widget>[
-      LogisticDashboardScreen(),
-      LogisticStockScreen(rootTab: true),
-      LogisticTransactionsScreen(rootTab: true),
-      LogisticAccountScreen(rootTab: true),
-    ]),
-    bottomNavigationBar: LogisticBottomNav(index: _index, onTap: (value) => setState(() => _index = value)),
+    body: IndexedStack(
+      index: _index,
+      children: const <Widget>[
+        LogisticDashboardScreen(),
+        LogisticStockScreen(rootTab: true),
+        LogisticTransactionsScreen(rootTab: true),
+        LogisticAccountScreen(rootTab: true),
+      ],
+    ),
+    bottomNavigationBar: LogisticBottomNav(
+      index: _index,
+      onTap: (value) => setState(() => _index = value),
+    ),
   );
 }
