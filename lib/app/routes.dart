@@ -10,14 +10,11 @@ import '../features/public/screens/profil_detail_screen.dart';
 import '../features/public/screens/notifikasi_screen.dart';
 import '../features/pusdalop/screens/pusdalop_login_screen.dart';
 import '../features/pusdalop/screens/pusdalop_dashboard_screen.dart';
-<<<<<<< HEAD
 import '../features/pusdalop/screens/riwayat_penanganan_screen.dart';
 import '../features/pusdalop/screens/ekspor_laporan_screen.dart';
 import '../features/pusdalop/screens/detail_dampak_screen.dart';
 import '../features/pusdalop/screens/dokumentasi_screen.dart';
-=======
 import '../features/pusdalop/screens/buat_laporan.dart';
->>>>>>> b5733ead5e53903bec850f13f02c3b31065c4d92
 import '../features/logistic/screens/logistic_login_screen.dart';
 
 abstract class AppRoutes {
@@ -32,14 +29,11 @@ abstract class AppRoutes {
   static const pusdalopLogin = '/pusdalop/login';
   static const logisticLogin = '/logistic/login';
   static const pusdalopDashboard = '/pusdalop/dashboard';
-<<<<<<< HEAD
   static const pusdalopRiwayat = '/pusdalop/riwayat';
   static const pusdalopEkspor = '/pusdalop/ekspor';
   static const pusdalopDampak = '/pusdalop/dampak';
   static const pusdalopDokumentasi = '/pusdalop/dokumentasi';
-=======
   static const buatLaporan = '/pusdalop/buat-laporan';
->>>>>>> b5733ead5e53903bec850f13f02c3b31065c4d92
 }
 
 class AppPages {
