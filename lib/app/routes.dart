@@ -1,4 +1,3 @@
-
 import 'package:get/get.dart';
 
 import '../features/public/screens/main_screen.dart';
@@ -11,6 +10,10 @@ import '../features/public/screens/profil_detail_screen.dart';
 import '../features/public/screens/notifikasi_screen.dart';
 import '../features/pusdalop/screens/pusdalop_login_screen.dart';
 import '../features/pusdalop/screens/pusdalop_dashboard_screen.dart';
+import '../features/pusdalop/screens/riwayat_penanganan_screen.dart';
+import '../features/pusdalop/screens/ekspor_laporan_screen.dart';
+import '../features/pusdalop/screens/detail_dampak_screen.dart';
+import '../features/pusdalop/screens/dokumentasi_screen.dart';
 import '../features/pusdalop/screens/buat_laporan.dart';
 import '../features/logistic/screens/logistic_login_screen.dart';
 import '../features/prabencana/prabencana_routes.dart';
@@ -38,6 +41,10 @@ abstract class AppRoutes {
   static const pusdalopLogin = '/pusdalop/login';
   static const logisticLogin = '/logistic/login';
   static const pusdalopDashboard = '/pusdalop/dashboard';
+  static const pusdalopRiwayat = '/pusdalop/riwayat';
+  static const pusdalopEkspor = '/pusdalop/ekspor';
+  static const pusdalopDampak = '/pusdalop/dampak';
+  static const pusdalopDokumentasi = '/pusdalop/dokumentasi';
   static const buatLaporan = '/pusdalop/buat-laporan';
   static const prabencanaLogin = PrabencanaRoutes.login;
   static const prabencanaDashboard = PrabencanaRoutes.dashboard;
@@ -160,6 +167,22 @@ class AppPages {
     GetPage(
       name: AppRoutes.prabencanaAccount,
       page: () => const PrabencanaAccountScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.pusdalopRiwayat,
+      page: () => const RiwayatPenangananScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.pusdalopEkspor,
+      page: () => const EksporLaporanScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.pusdalopDampak,
+      page: () => const DetailDampakScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.pusdalopDokumentasi,
+      page: () => const DokumentasiScreen(),
     ),
   ];
 }
