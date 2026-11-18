@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
-
+import 'package:get/get.dart';
+import 'package:dio/dio.dart';
+import '../controllers/logistic_incoming_controller.dart';
+import '../controllers/logistic_outgoing_controller.dart';
+import '../controllers/logistic_stock_controller.dart';
 import '../models/logistic_models.dart';
-import '../services/logistic_store.dart';
+import '../services/logistic_master_data_service.dart';
 import '../widgets/logistic_widgets.dart';
 import 'logistic_transactions_screen.dart';
 
 class LogisticTransactionFormScreen extends StatefulWidget {
   final String type;
   final String? initialItemId;
+
   const LogisticTransactionFormScreen({
     super.key,
     required this.type,
@@ -21,35 +26,27 @@ class LogisticTransactionFormScreen extends StatefulWidget {
 
 class _LogisticTransactionFormScreenState
     extends State<LogisticTransactionFormScreen> {
+  late final LogisticStockController _stockController;
+  late final LogisticIncomingController _incomingController;
+  late final LogisticOutgoingController _outgoingController;
+  late final LogisticMasterDataService _masterService;
+
   late DateTime _date;
-  late String _number;
-  String _warehouse = 'G1';
-  String _officer = 'Dewi Lestari';
-  String _source = '';
-  String _sourceName = '';
-  String _physicalReceiver = '';
-  String _recipient = '';
-  String _organization = '';
-  String _purpose = '';
-  String _location = '';
-  String _handedOverBy = '';
-  String _documentNumber = '';
-  String _note = '';
-  late final TextEditingController _numberController;
-  late final TextEditingController _dateController;
-  final TextEditingController _sourceNameController = TextEditingController();
-  final TextEditingController _physicalReceiverController =
-      TextEditingController();
-  final TextEditingController _recipientController = TextEditingController();
-  final TextEditingController _organizationController = TextEditingController();
-  final TextEditingController _purposeController = TextEditingController();
-  final TextEditingController _locationController = TextEditingController();
-  final TextEditingController _handedOverByController = TextEditingController();
-  final TextEditingController _documentNumberController =
-      TextEditingController();
-  final TextEditingController _noteController = TextEditingController();
-  final List<_LineFormState> _lines = <_LineFormState>[];
-  bool _dirty = false;
+  final _dateController = TextEditingController();
+  final _recipientController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
+  final List<_TransactionLineState> _lines = <_TransactionLineState>[];
+  List<Map<String, dynamic>> _sources = [];
+  List<Map<String, dynamic>> _storages = [];
+  List<Map<String, dynamic>> _units = [];
+  List<Map<String, dynamic>> _incidentReports = [];
+
+  int? _sourceId;
+  int? _storageId;
+  int? _incidentId;
+  bool _isLoadingMaster = false;
+  bool _isSubmitting = false;
   String? _error;
 
   bool get _isIncoming => widget.type == 'in';
@@ -58,353 +55,368 @@ class _LogisticTransactionFormScreenState
   void initState() {
     super.initState();
     _date = DateTime.now();
-    _number = LogisticStore.instance.nextTransactionNumber(widget.type, _date);
-    _numberController = TextEditingController(text: _number);
-    _dateController = TextEditingController(text: logisticDateLong(_date));
-    _lines.add(_LineFormState(itemId: widget.initialItemId ?? ''));
-    final item = widget.initialItemId == null
-        ? null
-        : LogisticStore.instance.itemById(widget.initialItemId!);
-    if (item != null) _lines.first.unit = item.unit;
+    _dateController.text = logisticDateLong(_date);
+
+    _stockController = Get.isRegistered<LogisticStockController>()
+        ? Get.find<LogisticStockController>()
+        : Get.put(LogisticStockController());
+    _incomingController = Get.isRegistered<LogisticIncomingController>()
+        ? Get.find<LogisticIncomingController>()
+        : Get.put(LogisticIncomingController());
+    _outgoingController = Get.isRegistered<LogisticOutgoingController>()
+        ? Get.find<LogisticOutgoingController>()
+        : Get.put(LogisticOutgoingController());
+    _masterService = LogisticMasterDataService();
+
+    _lines.add(
+      _TransactionLineState(itemId: int.tryParse(widget.initialItemId ?? '')),
+    );
+
+    if (_stockController.stocks.isEmpty) {
+      _stockController.refreshData();
+    }
+    _loadMasterData();
   }
 
   @override
   void dispose() {
+    _dateController.dispose();
+    _recipientController.dispose();
+    _descriptionController.dispose();
     for (final line in _lines) {
       line.dispose();
     }
-    _numberController.dispose();
-    _dateController.dispose();
-    _sourceNameController.dispose();
-    _physicalReceiverController.dispose();
-    _recipientController.dispose();
-    _organizationController.dispose();
-    _purposeController.dispose();
-    _locationController.dispose();
-    _handedOverByController.dispose();
-    _documentNumberController.dispose();
-    _noteController.dispose();
     super.dispose();
   }
 
-  void _openDatePicker() async {
-    final now = DateTime.now();
+  Future<void> _loadMasterData() async {
+    setState(() => _isLoadingMaster = true);
+    try {
+      if (_isIncoming) {
+        final results = await Future.wait([
+          _masterService.getSources(),
+          _masterService.getStorages(),
+          _masterService.getUnits(),
+        ]);
+        if (!mounted) return;
+        setState(() {
+          _sources = results[0];
+          _storages = results[1];
+          _units = results[2];
+        });
+      } else {
+        final results = await Future.wait([
+          _masterService.getIncidentReports(),
+          _masterService.getUnits(),
+        ]);
+        if (!mounted) return;
+        setState(() {
+          _incidentReports = results[0];
+          _units = results[1];
+        });
+      }
+      _applyDefaultUnits();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error =
+            'Gagal memuat pilihan form: ${e.toString().replaceFirst('Exception: ', '')}';
+      });
+    } finally {
+      if (mounted) setState(() => _isLoadingMaster = false);
+    }
+  }
+
+  void _applyDefaultUnits() {
+    final stocks = _stockController.stocks;
+    for (final line in _lines) {
+      if (line.itemId == null || line.unitId != null) continue;
+      final stock = stocks.firstWhereOrNull((x) => x.id == line.itemId);
+      if (stock == null) continue;
+      final unit = _units.firstWhereOrNull(
+        (x) =>
+            (x['name'] ?? '').toString().toLowerCase() ==
+            stock.unitName.toLowerCase(),
+      );
+      if (unit != null) line.unitId = _readInt(unit['id']);
+    }
+    if (mounted) setState(() {});
+  }
+
+  int? _readInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  String _masterLabel(Map<String, dynamic> row) =>
+      (row['name'] ?? row['label'] ?? 'Data #${row['id']}').toString();
+
+  String _incidentLabel(Map<String, dynamic> row) {
+    final supplied = row['label']?.toString();
+    if (supplied != null && supplied.isNotEmpty) return supplied;
+    final incident = row['incident'];
+    final event = row['event'];
+    final village = row['village'];
+    final date = row['date']?.toString();
+    final parts = <String>[];
+    if (incident is Map && incident['name'] != null)
+      parts.add(incident['name'].toString());
+    if (event is Map && event['name'] != null)
+      parts.add(event['name'].toString());
+    if (village is Map && village['name'] != null)
+      parts.add(village['name'].toString());
+    if (date != null && date.isNotEmpty) parts.add(date);
+    if (parts.isEmpty) return 'Laporan Insiden #${row['id']}';
+    return parts.join(' • ');
+  }
+
+  Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2020),
-      lastDate: now,
+      lastDate: DateTime.now(),
       helpText: _isIncoming ? 'Tanggal penerimaan' : 'Tanggal pengeluaran',
     );
-    if (picked != null && mounted)
-      setState(() {
-        _date = picked;
-        _dateController.text = logisticDateLong(_date);
-        _number = LogisticStore.instance.nextTransactionNumber(
-          widget.type,
-          _date,
-        );
-        _numberController.text = _number;
-        _dirty = true;
-      });
-  }
-
-  void _markDirty() {
-    _dirty = true;
-    if (_error != null) setState(() => _error = null);
-  }
-
-  void _pickItem(_LineFormState line, String? id) {
-    final item = id == null ? null : LogisticStore.instance.itemById(id);
+    if (picked == null || !mounted) return;
     setState(() {
-      line.itemId = id ?? '';
-      line.unit = item?.unit ?? '';
-      line.batchId = '';
-      _markDirty();
+      _date = picked;
+      _dateController.text = logisticDateLong(picked);
+      _error = null;
     });
   }
 
   void _addLine() => setState(() {
-    _lines.add(_LineFormState());
-    _markDirty();
-  });
-  void _removeLine(_LineFormState line) => setState(() {
-    if (_lines.length > 1) {
-      _lines.remove(line);
-      line.dispose();
-      _markDirty();
-    }
+    _lines.add(_TransactionLineState());
+    _error = null;
   });
 
-  bool _validateBeforeReview() {
-    if (_number.trim().isEmpty)
-      return _showError('Nomor transaksi wajib diisi.');
-    if (widget.type == 'in' && _source.isEmpty)
-      return _showError('Pilih sumber bantuan.');
-    if (widget.type == 'in' &&
-        _source == 'Lainnya' &&
-        _sourceNameController.text.trim().isEmpty)
-      return _showError('Nama sumber bantuan wajib diisi.');
-    if (!_isIncoming && _recipientController.text.trim().isEmpty)
-      return _showError('Nama penerima wajib diisi.');
-    if (!_isIncoming && _organizationController.text.trim().isEmpty)
-      return _showError('Instansi atau posko penerima wajib diisi.');
+  void _removeLine(_TransactionLineState line) {
+    if (_lines.length <= 1) return;
+    setState(() {
+      _lines.remove(line);
+      line.dispose();
+      _error = null;
+    });
+  }
+
+  void _selectItem(_TransactionLineState line, int? itemId) {
+    setState(() {
+      line.itemId = itemId;
+      line.unitId = null;
+      line.batchNumberController.clear();
+      line.expiredDate = null;
+      line.expiredDateController.clear();
+      if (itemId != null) {
+        final stock = _stockController.stocks.firstWhereOrNull(
+          (x) => x.id == itemId,
+        );
+        if (stock != null) {
+          final unit = _units.firstWhereOrNull(
+            (x) =>
+                (x['name'] ?? '').toString().toLowerCase() ==
+                stock.unitName.toLowerCase(),
+          );
+          if (unit != null) line.unitId = _readInt(unit['id']);
+        }
+      }
+      _error = null;
+    });
+  }
+
+  bool _showError(String message) {
+    setState(() => _error = message);
+    return false;
+  }
+
+  bool _validate() {
+    if (_isIncoming) {
+      if (_sourceId == null)
+        return _showError('Pilih sumber barang terlebih dahulu.');
+      if (_storageId == null)
+        return _showError('Pilih gudang tujuan terlebih dahulu.');
+    } else {
+      if (_incidentId == null)
+        return _showError('Pilih laporan insiden terlebih dahulu.');
+      if (_recipientController.text.trim().isEmpty)
+        return _showError('Nama penerima wajib diisi.');
+    }
     if (_lines.isEmpty) return _showError('Tambahkan minimal satu barang.');
-    for (final line in _lines) {
-      final item = LogisticStore.instance.itemById(line.itemId);
-      if (item == null) return _showError('Pilih barang di setiap baris.');
-      final quantity = int.tryParse(line.quantity.text.trim());
-      if (quantity == null || quantity <= 0)
-        return _showError('Jumlah barang harus bilangan bulat lebih dari 0.');
-      if (item.factorFor(line.unit) == null)
-        return _showError(
-          'Satuan untuk ${item.name} belum memiliki konversi yang valid.',
-        );
-      if (_isIncoming && item.hasExpiry && line.batchCode.text.trim().isEmpty)
-        return _showError('Nomor batch wajib diisi untuk ${item.name}.');
-      if (_isIncoming && item.hasExpiry && line.expiry.isEmpty)
-        return _showError(
-          'Tanggal kedaluwarsa wajib diisi untuk ${item.name}.',
-        );
+
+    for (var i = 0; i < _lines.length; i++) {
+      final line = _lines[i];
+      if (line.itemId == null)
+        return _showError('Pilih barang pada item ${i + 1}.');
+      final item = _stockController.stocks.firstWhereOrNull(
+        (x) => x.id == line.itemId,
+      );
+      if (item == null)
+        return _showError('Barang pada item ${i + 1} tidak ditemukan.');
+      final qty = int.tryParse(line.qtyController.text.trim());
+      if (qty == null || qty <= 0)
+        return _showError('Jumlah item ${i + 1} harus lebih dari 0.');
+      if (line.unitId == null && _isIncoming) {
+        return _showError('Pilih satuan untuk ${item.name}.');
+      }
+      if (_isIncoming && line.batchNumberController.text.trim().isEmpty) {
+        return _showError('Nomor batch item ${i + 1} wajib diisi.');
+      }
     }
     return true;
   }
 
-  bool _showError(String value) {
-    setState(() => _error = value);
-    return false;
-  }
+  Future<void> _submit() async {
+    if (_isSubmitting || !_validate()) return;
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
 
-  Future<void> _reviewAndSave() async {
-    if (!_validateBeforeReview()) return;
-    final store = LogisticStore.instance;
-    final linesText = _lines
-        .map((line) {
-          final item = store.itemById(line.itemId)!;
-          return '${line.quantity.text.trim()} ${line.unit} · ${item.name}';
-        })
-        .join('\n');
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(
-              _isIncoming ? 'Ringkasan Penerimaan' : 'Ringkasan Pengeluaran',
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: logisticNavy,
-              ),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  _DialogInfo(label: 'Nomor transaksi', value: _number),
-                  _DialogInfo(label: 'Tanggal', value: logisticDateLong(_date)),
-                  _DialogInfo(
-                    label: 'Gudang',
-                    value: logisticWarehouseName(_warehouse),
-                  ),
-                  _DialogInfo(
-                    label: _isIncoming ? 'Sumber bantuan' : 'Penerima',
-                    value: _isIncoming
-                        ? (_source == 'Lainnya'
-                              ? _sourceNameController.text
-                              : _source)
-                        : _recipientController.text,
-                  ),
-                  const SizedBox(height: 9),
-                  const Text(
-                    'Daftar barang',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: logisticNavy,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    linesText,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      height: 1.6,
-                      color: logisticInk,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _isIncoming
-                        ? 'Stok gudang akan bertambah setelah disimpan.'
-                        : 'Stok akan dikurangi setelah validasi stok berhasil.',
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      color: logisticMute,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Ubah'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: logisticNavy,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Konfirmasi & simpan'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    final drafts = _lines
-        .map(
-          (line) => LogisticLineDraft(
-            itemId: line.itemId,
-            quantity: line.quantity.text.trim(),
-            unit: line.unit,
-            batchCode: line.batchCode.text.trim(),
-            expiry: line.expiry,
-            note: line.note.text.trim(),
-            batchId: line.batchId,
-          ),
-        )
-        .toList();
-    final String? error;
-    if (_isIncoming) {
-      error = store.addIncoming(
-        number: _numberController.text.trim(),
-        date: _date,
-        warehouseId: _warehouse,
-        officer: _officer,
-        source: _source,
-        sourceName: _sourceNameController.text,
-        physicalReceiver: _physicalReceiverController.text,
-        documentNumber: _documentNumberController.text,
-        note: _noteController.text,
-        lines: drafts,
+    final itemPayload = _lines.map((line) {
+      final item = <String, dynamic>{
+        'item_id': line.itemId,
+        'qty': int.parse(line.qtyController.text.trim()),
+      };
+      if (line.unitId != null) item['unit_id'] = line.unitId;
+      if (_isIncoming) {
+        item['batch_number'] = line.batchNumberController.text.trim();
+        if (line.expiredDate != null) {
+          item['expired_date'] = logisticDateKey(line.expiredDate!);
+        }
+      }
+      return item;
+    }).toList();
+
+    final Map<String, dynamic> payload = _isIncoming
+        ? <String, dynamic>{
+            'date': logisticDateKey(_date),
+            'source_id': _sourceId,
+            'storage_id': _storageId,
+            'desc': _descriptionController.text.trim().isEmpty
+                ? null
+                : _descriptionController.text.trim(),
+            'items': itemPayload,
+          }
+        : <String, dynamic>{
+            'date': logisticDateKey(_date),
+            'incident_reports_id': _incidentId,
+            'recipient': _recipientController.text.trim(),
+            'desc': _descriptionController.text.trim().isEmpty
+                ? null
+                : _descriptionController.text.trim(),
+            'items': itemPayload,
+          };
+
+    try {
+      final response = _isIncoming
+          ? await _incomingController.service.create(payload)
+          : await _outgoingController.service.create(payload);
+      if (response['success'] == false) {
+        throw Exception(
+          response['message']?.toString() ?? 'Transaksi gagal disimpan.',
+        );
+      }
+
+      if (_isIncoming) {
+        await _incomingController.refreshData();
+      } else {
+        await _outgoingController.refreshData();
+      }
+      await _stockController.refreshData();
+
+      final raw = response['data'];
+      final data = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
+      final number =
+          (_isIncoming
+                  ? (data['rec_number'] ?? data['number'] ?? data['id'])
+                  : (data['expen_number'] ?? data['number'] ?? data['id']))
+              ?.toString() ??
+          'Tersimpan';
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              LogisticSuccessScreen(number: number, type: widget.type),
+        ),
       );
-    } else {
-      error = store.addOutgoing(
-        number: _numberController.text.trim(),
-        date: _date,
-        warehouseId: _warehouse,
-        officer: _officer,
-        purpose: _purposeController.text,
-        location: _locationController.text,
-        recipient: _recipientController.text,
-        organization: _organizationController.text,
-        handedOverBy: _handedOverByController.text,
-        documentNumber: _documentNumberController.text,
-        note: _noteController.text,
-        lines: drafts,
-      );
+    } on DioException catch (e) {
+      debugPrint('========== ERROR TRANSAKSI ==========');
+      debugPrint('STATUS CODE: ${e.response?.statusCode}');
+      debugPrint('RESPONSE DATA: ${e.response?.data}');
+      debugPrint('REQUEST DATA: ${e.requestOptions.data}');
+      debugPrint('=====================================');
+
+      if (!mounted) return;
+
+      final responseData = e.response?.data;
+      String message = 'Transaksi gagal disimpan.';
+
+      if (responseData is Map) {
+        final errors = responseData['errors'];
+
+        if (errors is Map) {
+          message = errors.entries
+              .map((entry) {
+                final value = entry.value;
+                return '${entry.key}: ${value is List ? value.join(', ') : value}';
+              })
+              .join('\n');
+        } else {
+          message = responseData['message']?.toString() ?? message;
+        }
+      }
+
+      setState(() {
+        _error = message;
+      });
+    } catch (e) {
+      debugPrint('ERROR TRANSAKSI: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            LogisticSuccessScreen(number: _numberController.text.trim()),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = LogisticStore.instance;
-    final activeItems = store.items.where((i) => i.active).toList();
-    return WillPopScope(
-      onWillPop: () async {
-        if (!_dirty) return true;
-        return await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Batalkan pencatatan?'),
-                content: const Text(
-                  'Isian belum disimpan dan stok tidak berubah.',
-                ),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Lanjut mengisi'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: logisticBad,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('Ya, batalkan'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
-      },
-      child: Scaffold(
+    return Obx(() {
+      final activeItems = _stockController.stocks
+          .where((x) => x.isActive)
+          .toList();
+      return Scaffold(
         backgroundColor: logisticBg,
         appBar: LogisticAppBar(
           title: _isIncoming ? 'Catat Penerimaan' : 'Catat Pengeluaran',
           subtitle: _isIncoming
-              ? 'Barang yang benar-benar diterima gudang'
-              : 'Barang yang benar-benar disalurkan',
+              ? 'Input sesuai data penerimaan logistik'
+              : 'Input sesuai data penyaluran logistik',
         ),
         body: LogisticBody(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (_error != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: logisticBad50,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: logisticBad,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11,
-                    ),
-                  ),
+            children: [
+              if (_error != null) _errorBox(_error!),
+              if (_isLoadingMaster)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: logisticNavy,
                 ),
               const LogisticSectionTitle('1 · Informasi transaksi'),
-              LogisticTextField(
-                label: 'Nomor transaksi',
-                controller: _numberController,
-                requiredField: true,
-                onChanged: (v) {
-                  _number = v;
-                  _markDirty();
-                },
-                suffix: const Icon(
-                  Icons.tag_rounded,
-                  size: 17,
-                  color: logisticMute,
-                ),
-              ),
-              const SizedBox(height: 13),
-              LogisticTextField(
+              _FormField(
                 label: _isIncoming
                     ? 'Tanggal penerimaan'
                     : 'Tanggal pengeluaran',
                 controller: _dateController,
                 readOnly: true,
-                onTap: _openDatePicker,
-                requiredField: true,
+                onTap: _pickDate,
                 suffix: const Icon(
                   Icons.calendar_month_outlined,
                   size: 17,
@@ -412,143 +424,78 @@ class _LogisticTransactionFormScreenState
                 ),
               ),
               const SizedBox(height: 13),
-              LogisticDropdown<String>(
-                label: _isIncoming ? 'Sumber bantuan' : 'Gudang asal',
-                requiredField: true,
-                value: _isIncoming
-                    ? (_source.isEmpty ? null : _source)
-                    : _warehouse,
-                items: _isIncoming
-                    ? logisticSources
-                          .map(
-                            (s) => DropdownMenuItem<String>(
-                              value: s,
-                              child: Text(s),
-                            ),
-                          )
-                          .toList()
-                    : logisticWarehouses.entries
-                          .map(
-                            (e) => DropdownMenuItem<String>(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                          )
-                          .toList(),
-                onChanged: (v) => setState(() {
-                  if (_isIncoming) {
-                    _source = v ?? '';
-                  } else {
-                    _warehouse = v ?? 'G1';
-                    for (final line in _lines) {
-                      line.batchId = '';
-                    }
-                  }
-                  _markDirty();
-                }),
-              ),
-              if (_isIncoming && _source == 'Lainnya') ...<Widget>[
-                const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Nama sumber bantuan',
-                  controller: _sourceNameController,
-                  hint: 'mis. Donasi perusahaan / lembaga',
-                  requiredField: true,
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
-                ),
-              ],
-              if (!_isIncoming) ...<Widget>[
-                const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Tujuan / kegiatan penyaluran',
-                  controller: _purposeController,
-                  hint: 'mis. Dukungan pengungsi banjir Kec. Panti',
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
+              if (_isIncoming) ...[
+                _masterDropdown(
+                  label: 'Sumber barang',
+                  hint: 'Pilih sumber barang',
+                  rows: _sources,
+                  value: _sourceId,
+                  onChanged: (v) => setState(() => _sourceId = v),
                 ),
                 const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Lokasi penyaluran',
-                  controller: _locationController,
-                  hint: 'Desa / kecamatan / lokasi posko',
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
+                _masterDropdown(
+                  label: 'Gudang tujuan',
+                  hint: 'Pilih gudang tujuan',
+                  rows: _storages,
+                  value: _storageId,
+                  onChanged: (v) => setState(() => _storageId = v),
+                ),
+              ] else ...[
+                _masterDropdown(
+                  label: 'Laporan insiden',
+                  hint: 'Pilih laporan insiden',
+                  rows: _incidentReports,
+                  value: _incidentId,
+                  labelBuilder: _incidentLabel,
+                  onChanged: (v) => setState(() => _incidentId = v),
                 ),
                 const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Nama penerima',
+                _FormField(
+                  label: 'Penerima',
                   controller: _recipientController,
-                  hint: 'Nama petugas atau koordinator penerima',
+                  hint: 'Masukkan nama penerima',
                   requiredField: true,
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
-                ),
-                const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Instansi / posko penerima',
-                  controller: _organizationController,
-                  hint: 'mis. Posko Kecamatan Panti',
-                  requiredField: true,
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
-                ),
-                const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Petugas serah terima (opsional)',
-                  controller: _handedOverByController,
-                  hint: 'Nama petugas penyerah',
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
                 ),
               ],
               const SizedBox(height: 13),
-              LogisticDropdown<String>(
-                label: 'Petugas pencatat',
-                requiredField: true,
-                value: _officer,
-                items: logisticOfficers
-                    .map(
-                      (o) => DropdownMenuItem<String>(value: o, child: Text(o)),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() {
-                  _officer = v ?? logisticOfficers.first;
-                  _markDirty();
-                }),
-              ),
-              if (_isIncoming) ...<Widget>[
-                const SizedBox(height: 13),
-                LogisticTextField(
-                  label: 'Petugas penerima fisik (opsional)',
-                  controller: _physicalReceiverController,
-                  hint: 'Kosongkan bila sama dengan pencatat',
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
-                ),
-              ],
-              const SizedBox(height: 13),
-              LogisticTextField(
-                label: 'No. bukti / dokumen',
-                controller: _documentNumberController,
-                hint: 'Nomor berita acara / BAST (opsional)',
-                onTap: _markDirty,
-                onChanged: (_) => _markDirty(),
-              ),
-              const SizedBox(height: 13),
-              LogisticTextField(
-                label: 'Keterangan',
-                controller: _noteController,
-                hint: 'Catatan transaksi (opsional)',
-                maxLines: 2,
-                onTap: _markDirty,
-                onChanged: (_) => _markDirty(),
+              _FormField(
+                label: 'Keterangan (opsional)',
+                controller: _descriptionController,
+                hint: 'Keterangan transaksi',
+                maxLines: 3,
               ),
               LogisticSectionTitle(
                 '2 · Daftar item ${_isIncoming ? 'diterima' : 'dikeluarkan'} (${_lines.length})',
               ),
-              for (int index = 0; index < _lines.length; index++)
-                _buildLineCard(_lines[index], index, activeItems, store),
+              if (_stockController.isLoading.value && activeItems.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(
+                    child: CircularProgressIndicator(color: logisticNavy),
+                  ),
+                )
+              else if (_stockController.errorMessage.value.isNotEmpty &&
+                  activeItems.isEmpty)
+                LogisticCard(
+                  child: Column(
+                    children: [
+                      Text(
+                        _stockController.errorMessage.value,
+                        style: const TextStyle(
+                          color: logisticBad,
+                          fontSize: 11,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _stockController.refreshData,
+                        child: const Text('Muat ulang daftar barang'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                for (var i = 0; i < _lines.length; i++)
+                  _buildLineCard(_lines[i], i, activeItems),
               const SizedBox(height: 8),
               LogisticPrimaryButton(
                 label: 'Tambah Item',
@@ -569,57 +516,102 @@ class _LogisticTransactionFormScreenState
               border: Border(top: BorderSide(color: logisticLine)),
             ),
             child: Row(
-              children: <Widget>[
+              children: [
                 Expanded(
                   child: LogisticPrimaryButton(
                     label: 'Batal',
                     outline: true,
-                    onPressed: () => Navigator.maybePop(context),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.maybePop(context),
                   ),
                 ),
                 const SizedBox(width: 9),
                 Expanded(
                   flex: 2,
                   child: LogisticPrimaryButton(
-                    label: 'Tinjau Ringkasan',
-                    icon: Icons.fact_check_outlined,
-                    onPressed: _reviewAndSave,
+                    label: _isSubmitting ? 'Menyimpan...' : 'Simpan Transaksi',
+                    icon: Icons.cloud_upload_outlined,
+                    onPressed: _isSubmitting ? null : _submit,
                   ),
                 ),
               ],
             ),
           ),
         ),
+      );
+    });
+  }
+
+  Widget _errorBox(String message) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: logisticBad50,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Text(
+      message,
+      style: const TextStyle(
+        color: logisticBad,
+        fontWeight: FontWeight.w800,
+        fontSize: 11,
       ),
+    ),
+  );
+
+  Widget _masterDropdown({
+    required String label,
+    required String hint,
+    required List<Map<String, dynamic>> rows,
+    required int? value,
+    required ValueChanged<int?> onChanged,
+    String Function(Map<String, dynamic>)? labelBuilder,
+  }) {
+    final validValue = rows.any((r) => _readInt(r['id']) == value)
+        ? value
+        : null;
+    return DropdownButtonFormField<int>(
+      value: validValue,
+      isExpanded: true,
+      decoration: _inputDecoration(label),
+      hint: Text(hint),
+      items: rows
+          .map((row) {
+            final id = _readInt(row['id']);
+            if (id == null) return null;
+            return DropdownMenuItem<int>(
+              value: id,
+              child: Text(
+                labelBuilder?.call(row) ?? _masterLabel(row),
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          })
+          .whereType<DropdownMenuItem<int>>()
+          .toList(),
+      onChanged: _isLoadingMaster ? null : onChanged,
     );
   }
 
   Widget _buildLineCard(
-    _LineFormState line,
+    _TransactionLineState line,
     int index,
-    List<LogisticItem> items,
-    LogisticStore store,
+    List<LogisticStockApi> items,
   ) {
-    final selectedItem = store.itemById(line.itemId);
-    final availableBatches = selectedItem == null
-        ? <LogisticBatch>[]
-        : store
-              .batchesForItem(
-                selectedItem.id,
-                warehouseId: _warehouse,
-                includeEmpty: false,
-              )
-              .where((b) => !b.isExpiredAt(_date))
-              .toList();
+    final selectedItem = items.firstWhereOrNull(
+      (item) => item.id == line.itemId,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: LogisticCard(
         padding: const EdgeInsets.all(13),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+          children: [
             Row(
-              children: <Widget>[
+              children: [
                 Expanded(
                   child: Text(
                     'ITEM ${index + 1}',
@@ -648,177 +640,61 @@ class _LogisticTransactionFormScreenState
                   ),
               ],
             ),
-            LogisticDropdown<String>(
-              label: 'Nama barang',
-              requiredField: true,
-              value: items.any((it) => it.id == line.itemId)
+            DropdownButtonFormField<int>(
+              value: items.any((item) => item.id == line.itemId)
                   ? line.itemId
                   : null,
+              isExpanded: true,
+              decoration: _inputDecoration('Barang'),
+              hint: const Text('Pilih barang'),
               items: items
                   .map(
-                    (it) => DropdownMenuItem<String>(
-                      value: it.id,
+                    (item) => DropdownMenuItem<int>(
+                      value: item.id,
                       child: Text(
-                        '${it.name} (${it.code})',
+                        '${item.name} (${item.itemCode})',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   )
                   .toList(),
-              onChanged: (v) => _pickItem(line, v),
+              onChanged: (value) => _selectItem(line, value),
             ),
-            if (selectedItem != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    flex: 3,
-                    child: LogisticTextField(
-                      label: 'Jumlah',
-                      controller: line.quantity,
-                      hint: '0',
-                      keyboardType: TextInputType.number,
-                      requiredField: true,
-                      onTap: _markDirty,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    flex: 2,
-                    child: LogisticDropdown<String>(
-                      label: 'Satuan',
-                      requiredField: true,
-                      value: selectedItem.transactionUnits.contains(line.unit)
-                          ? line.unit
-                          : selectedItem.unit,
-                      items: selectedItem.transactionUnits
-                          .map(
-                            (u) => DropdownMenuItem<String>(
-                              value: u,
-                              child: Text(u),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setState(() {
-                        line.unit = v ?? selectedItem.unit;
-                        _markDirty();
-                      }),
-                    ),
-                  ),
-                ],
+            if (selectedItem != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Kategori: ${selectedItem.categoryName}',
+                style: const TextStyle(color: logisticMute, fontSize: 10),
               ),
-              if (selectedItem.altUnit != null &&
-                  selectedItem.conversion == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: Text(
-                    'Konversi ${selectedItem.altUnit} → ${selectedItem.unit} belum diatur. Hanya satuan utama yang bisa digunakan.',
-                    style: const TextStyle(color: logisticWarn, fontSize: 9.5),
-                  ),
-                ),
-              if (_isIncoming && selectedItem.hasExpiry) ...<Widget>[
+              const SizedBox(height: 10),
+              _FormField(
+                label: 'Jumlah',
+                controller: line.qtyController,
+                hint: '1',
+                keyboardType: TextInputType.number,
+                requiredField: true,
+              ),
+              const SizedBox(height: 10),
+              _unitDropdown(line),
+              if (_isIncoming) ...[
                 const SizedBox(height: 12),
-                LogisticTextField(
-                  label: 'Nomor batch / lot',
-                  controller: line.batchCode,
-                  hint: 'mis. AM-1028',
+                _FormField(
+                  label: 'Nomor batch',
+                  controller: line.batchNumberController,
+                  hint: 'Masukkan nomor batch',
                   requiredField: true,
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
                 ),
                 const SizedBox(height: 12),
-                LogisticTextField(
-                  label: 'Tanggal kedaluwarsa',
-                  controller: TextEditingController(
-                    text: line.expiry.isEmpty
-                        ? ''
-                        : logisticDate(logisticParseDate(line.expiry)!),
-                  ),
+                _FormField(
+                  label: 'Tanggal kedaluwarsa (opsional)',
+                  controller: line.expiredDateController,
                   hint: 'Pilih tanggal',
                   readOnly: true,
-                  onTap: () async {
-                    final selected = await showDatePicker(
-                      context: context,
-                      initialDate: _date,
-                      firstDate: _date,
-                      lastDate: DateTime(2040),
-                      helpText: 'Tanggal kedaluwarsa',
-                    );
-                    if (selected != null && mounted)
-                      setState(() {
-                        line.expiry = logisticDateKey(selected);
-                        _markDirty();
-                      });
-                  },
+                  onTap: () => _pickExpiry(line),
                   suffix: const Icon(
                     Icons.event_outlined,
                     size: 17,
                     color: logisticMute,
-                  ),
-                  requiredField: true,
-                ),
-              ] else if (_isIncoming) ...<Widget>[
-                const SizedBox(height: 12),
-                LogisticTextField(
-                  label: 'No. lot (opsional)',
-                  controller: line.batchCode,
-                  hint: 'Kode lot bila tersedia',
-                  onTap: _markDirty,
-                  onChanged: (_) => _markDirty(),
-                ),
-              ],
-              if (!_isIncoming && availableBatches.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 12),
-                LogisticDropdown<String>(
-                  label: 'Batch (opsional)',
-                  value: line.batchId,
-                  items: <DropdownMenuItem<String>>[
-                    const DropdownMenuItem<String>(
-                      value: '',
-                      child: Text('Otomatis — batch exp. terdekat'),
-                    ),
-                    ...availableBatches.map(
-                      (b) => DropdownMenuItem<String>(
-                        value: b.id,
-                        child: Text(
-                          '${b.batchCode} · sisa ${logisticNumber(b.remainingQty)}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() {
-                    line.batchId = v ?? '';
-                    _markDirty();
-                  }),
-                ),
-              ],
-              const SizedBox(height: 12),
-              LogisticTextField(
-                label: 'Keterangan item (opsional)',
-                controller: line.note,
-                hint: 'Catatan barang',
-                onTap: _markDirty,
-                onChanged: (_) => _markDirty(),
-              ),
-              if (!_isIncoming) ...<Widget>[
-                const SizedBox(height: 9),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: logisticNavy50,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Text(
-                    'Stok layak pakai di ${logisticWarehouseName(_warehouse)}: ${logisticNumber(store.usableQuantity(selectedItem.id, _warehouse, asOf: _date))} ${selectedItem.unit}. Batch kedaluwarsa tidak dapat dikeluarkan.',
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      color: logisticNavy,
-                      height: 1.4,
-                      fontWeight: FontWeight.w700,
-                    ),
                   ),
                 ),
               ],
@@ -828,56 +704,131 @@ class _LogisticTransactionFormScreenState
       ),
     );
   }
+
+  Widget _unitDropdown(_TransactionLineState line) {
+    final validValue = _units.any((u) => _readInt(u['id']) == line.unitId)
+        ? line.unitId
+        : null;
+    return DropdownButtonFormField<int>(
+      value: validValue,
+      isExpanded: true,
+      decoration: _inputDecoration('Satuan'),
+      hint: const Text('Pilih satuan'),
+      items: _units
+          .map((unit) {
+            final id = _readInt(unit['id']);
+            if (id == null) return null;
+            return DropdownMenuItem<int>(
+              value: id,
+              child: Text(_masterLabel(unit)),
+            );
+          })
+          .whereType<DropdownMenuItem<int>>()
+          .toList(),
+      onChanged: (value) => setState(() => line.unitId = value),
+    );
+  }
+
+  Future<void> _pickExpiry(_TransactionLineState line) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: line.expiredDate ?? _date,
+      firstDate: _date,
+      lastDate: DateTime(2045),
+      helpText: 'Tanggal kedaluwarsa',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      line.expiredDate = picked;
+      line.expiredDateController.text = logisticDate(picked);
+    });
+  }
+
+  InputDecoration _inputDecoration(String label) => InputDecoration(
+    labelText: label,
+    labelStyle: const TextStyle(color: logisticMute, fontSize: 11),
+    filled: true,
+    fillColor: Colors.white,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: logisticLine),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: logisticLine),
+    ),
+  );
 }
 
-class _LineFormState {
-  String itemId;
-  String unit;
-  String expiry = '';
-  String batchId = '';
-  final TextEditingController quantity = TextEditingController();
-  final TextEditingController batchCode = TextEditingController();
-  final TextEditingController note = TextEditingController();
-  _LineFormState({this.itemId = '', this.unit = ''});
+class _TransactionLineState {
+  int? itemId;
+  int? unitId;
+  DateTime? expiredDate;
+  final TextEditingController qtyController = TextEditingController(text: '1');
+  final TextEditingController batchNumberController = TextEditingController();
+  final TextEditingController expiredDateController = TextEditingController();
+
+  _TransactionLineState({this.itemId});
+
   void dispose() {
-    quantity.dispose();
-    batchCode.dispose();
-    note.dispose();
+    qtyController.dispose();
+    batchNumberController.dispose();
+    expiredDateController.dispose();
   }
 }
 
-class _DialogInfo extends StatelessWidget {
+class _FormField extends StatelessWidget {
   final String label;
-  final String value;
-  const _DialogInfo({required this.label, required this.value});
+  final TextEditingController controller;
+  final String? hint;
+  final TextInputType? keyboardType;
+  final bool readOnly;
+  final bool requiredField;
+  final int maxLines;
+  final VoidCallback? onTap;
+  final Widget? suffix;
+
+  const _FormField({
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.keyboardType,
+    this.readOnly = false,
+    this.requiredField = false,
+    this.maxLines = 1,
+    this.onTap,
+    this.suffix,
+  });
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 7),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SizedBox(
-          width: 115,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              color: logisticMute,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 10.5,
-              color: logisticInk,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    readOnly: readOnly,
+    keyboardType: keyboardType,
+    maxLines: maxLines,
+    onTap: onTap,
+    decoration: InputDecoration(
+      labelText: requiredField ? '$label *' : label,
+      hintText: hint,
+      labelStyle: const TextStyle(color: logisticMute, fontSize: 11),
+      hintStyle: const TextStyle(color: logisticMute, fontSize: 10),
+      filled: true,
+      fillColor: Colors.white,
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: logisticLine),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: logisticLine),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: logisticNavy),
+      ),
     ),
   );
 }

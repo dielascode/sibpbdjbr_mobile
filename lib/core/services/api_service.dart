@@ -5,8 +5,9 @@ import 'storage_service.dart';
 
 class ApiService {
   late final Dio dio;
+  final StorageService storageService;
 
-  ApiService(StorageService storageService) {
+  ApiService(this.storageService) {
     dio = Dio(
       BaseOptions(
         baseUrl: ApiConfig.baseUrl,
@@ -30,44 +31,26 @@ class ApiService {
 
           handler.next(options);
         },
-        onError: (error, handler) {
-          handler.next(error);
-        },
       ),
     );
   }
 
   Future<Response> get(
-    String path, {
+    String endpoint, {
     Map<String, dynamic>? queryParameters,
-  }) {
-    return dio.get(
-      path,
-      queryParameters: queryParameters,
-    );
+  }) async {
+    return dio.get(endpoint, queryParameters: queryParameters);
   }
 
-  Future<Response> post(
-    String path, {
-    dynamic data,
-  }) {
-    return dio.post(
-      path,
-      data: data,
-    );
+  Future<Response> post(String endpoint, {dynamic data}) async {
+    return dio.post(endpoint, data: data);
   }
 
-  Future<Response> put(
-    String path, {
-    dynamic data,
-  }) {
-    return dio.put(
-      path,
-      data: data,
-    );
+  Future<Response> put(String endpoint, {dynamic data}) async {
+    return dio.put(endpoint, data: data);
   }
 
-  Future<Response> delete(String path) {
-    return dio.delete(path);
+  Future<Response> delete(String endpoint) async {
+    return dio.delete(endpoint);
   }
 }

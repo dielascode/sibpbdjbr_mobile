@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/logistic_stock_controller.dart';
+import '../controllers/logistic_incoming_controller.dart';
+import '../controllers/logistic_outgoing_controller.dart';
 import '../models/logistic_models.dart';
 import '../widgets/logistic_widgets.dart';
 import 'logistic_account_screen.dart';
@@ -16,6 +20,14 @@ class LogisticHomeScreen extends StatefulWidget {
 
 class _LogisticHomeScreenState extends State<LogisticHomeScreen> {
   int _index = 0;
+  @override
+  void initState() {
+    super.initState();
+
+    Get.put(LogisticStockController(), permanent: true);
+    Get.put(LogisticIncomingController(), permanent: true);
+    Get.put(LogisticOutgoingController(), permanent: true);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

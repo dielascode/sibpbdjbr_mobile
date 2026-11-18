@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/logistic_incoming_controller.dart';
+import '../controllers/logistic_outgoing_controller.dart';
 import '../models/logistic_models.dart';
-import '../services/logistic_store.dart';
 import '../widgets/logistic_widgets.dart';
 import 'logistic_transaction_form_screen.dart';
 
 class LogisticTransactionsScreen extends StatefulWidget {
   final bool rootTab;
   final String? type;
+
   const LogisticTransactionsScreen({
     super.key,
     this.rootTab = false,
@@ -22,8 +25,20 @@ class LogisticTransactionsScreen extends StatefulWidget {
 class _LogisticTransactionsScreenState
     extends State<LogisticTransactionsScreen> {
   final TextEditingController _search = TextEditingController();
+  late final LogisticIncomingController _incoming;
+  late final LogisticOutgoingController _outgoing;
   String _period = 'all';
-  String _warehouse = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _incoming = Get.isRegistered<LogisticIncomingController>()
+        ? Get.find<LogisticIncomingController>()
+        : Get.put(LogisticIncomingController());
+    _outgoing = Get.isRegistered<LogisticOutgoingController>()
+        ? Get.find<LogisticOutgoingController>()
+        : Get.put(LogisticOutgoingController());
+  }
 
   @override
   void dispose() {
@@ -31,46 +46,83 @@ class _LogisticTransactionsScreenState
     super.dispose();
   }
 
-  void _open(Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: LogisticStore.instance,
-    builder: (context, _) {
-      final store = LogisticStore.instance;
+  Widget build(BuildContext context) {
+    return Obx(() {
       final now = DateTime.now();
       final query = _search.text.toLowerCase().trim();
-      final data = store.recentTransactions.where((tx) {
-        if (widget.type != null && tx.type != widget.type) return false;
-        if (_warehouse != 'all' && tx.warehouseId != _warehouse) return false;
+
+      final transactions = <_ApiTransaction>[
+        if (widget.type == null || widget.type == 'in')
+          ..._incoming.transactions.map(
+            (json) => _ApiTransaction(json: json, isIncoming: true),
+          ),
+        if (widget.type == null || widget.type == 'out')
+          ..._outgoing.transactions.map(
+            (json) => _ApiTransaction(json: json, isIncoming: false),
+          ),
+      ];
+
+      transactions.sort((a, b) {
+        final aDate = DateTime.tryParse(a.date) ?? DateTime(1900);
+        final bDate = DateTime.tryParse(b.date) ?? DateTime(1900);
+        return bDate.compareTo(aDate);
+      });
+
+      final data = transactions.where((tx) {
         if (_period == 'month' &&
             !tx.date.startsWith(
               '${now.year}-${now.month.toString().padLeft(2, '0')}',
-            ))
+            )) {
           return false;
+        }
         if (query.isEmpty) return true;
-        final itemNames = tx.lines
-            .map((line) => store.itemById(line.itemId)?.name ?? '')
-            .join(' ');
+
         return tx.number.toLowerCase().contains(query) ||
-            itemNames.toLowerCase().contains(query) ||
-            tx.officer.toLowerCase().contains(query) ||
-            (tx.recipient ?? '').toLowerCase().contains(query) ||
-            tx.sourceLabel.toLowerCase().contains(query) ||
-            (tx.documentNumber ?? '').toLowerCase().contains(query);
+            tx.itemNames.toLowerCase().contains(query) ||
+            tx.date.toLowerCase().contains(query) ||
+            tx.description.toLowerCase().contains(query) ||
+            tx.recipient.toLowerCase().contains(query) ||
+            tx.sourceName.toLowerCase().contains(query);
       }).toList();
+
+      final isLoading =
+          ((widget.type == null || widget.type == 'in') &&
+              _incoming.isLoading.value) ||
+          ((widget.type == null || widget.type == 'out') &&
+              _outgoing.isLoading.value);
+
+      final error = [
+        if ((widget.type == null || widget.type == 'in') &&
+            _incoming.errorMessage.value.isNotEmpty)
+          _incoming.errorMessage.value,
+        if ((widget.type == null || widget.type == 'out') &&
+            _outgoing.errorMessage.value.isNotEmpty)
+          _outgoing.errorMessage.value,
+      ].join('\n');
+
       final title = widget.type == 'in'
           ? 'Barang Masuk'
-          : (widget.type == 'out' ? 'Barang Keluar' : 'Riwayat Transaksi');
+          : widget.type == 'out'
+          ? 'Barang Keluar'
+          : 'Riwayat Transaksi';
+
       return Scaffold(
         backgroundColor: logisticBg,
         appBar: LogisticAppBar(
           title: title,
-          subtitle: '${data.length} transaksi tercatat',
+          subtitle: '${data.length} transaksi ditampilkan',
           showBack: !widget.rootTab,
           actions: <Widget>[
+            IconButton(
+              tooltip: 'Muat ulang',
+              onPressed: _refresh,
+              icon: const Icon(Icons.refresh_rounded, color: logisticNavy),
+            ),
             if (widget.type != null)
               PopupMenuButton<String>(
                 icon: const Icon(
@@ -100,7 +152,7 @@ class _LogisticTransactionsScreenState
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Cari nomor, barang, petugas, penerima…',
+                  hintText: 'Cari nomor, barang, penerima, keterangan…',
                   hintStyle: const TextStyle(fontSize: 11, color: logisticMute),
                   prefixIcon: const Icon(
                     Icons.search_rounded,
@@ -130,13 +182,13 @@ class _LogisticTransactionsScreenState
                 ),
               ),
             ),
-            SizedBox(
-              height: 45,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(15, 9, 15, 0),
-                children: <Widget>[
-                  if (widget.type == null) ...<Widget>[
+            if (widget.type == null)
+              SizedBox(
+                height: 45,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(15, 9, 15, 0),
+                  children: <Widget>[
                     _Pill(
                       label: 'Semua',
                       selected: _period == 'all',
@@ -148,27 +200,17 @@ class _LogisticTransactionsScreenState
                       selected: _period == 'month',
                       onTap: () => setState(() => _period = 'month'),
                     ),
-                    const SizedBox(width: 7),
                   ],
-                  _Pill(
-                    label: 'Semua gudang',
-                    selected: _warehouse == 'all',
-                    onTap: () => setState(() => _warehouse = 'all'),
-                  ),
-                  const SizedBox(width: 7),
-                  for (final entry in logisticWarehouses.entries) ...<Widget>[
-                    _Pill(
-                      label: entry.value,
-                      selected: _warehouse == entry.key,
-                      onTap: () => setState(() => _warehouse = entry.key),
-                    ),
-                    const SizedBox(width: 7),
-                  ],
-                ],
+                ),
               ),
-            ),
             Expanded(
-              child: data.isEmpty
+              child: isLoading && transactions.isEmpty
+                  ? const Center(
+                      child: CircularProgressIndicator(color: logisticNavy),
+                    )
+                  : error.isNotEmpty && transactions.isEmpty
+                  ? _TransactionsError(message: error, onRetry: _refresh)
+                  : data.isEmpty
                   ? const Center(
                       child: Padding(
                         padding: EdgeInsets.all(28),
@@ -190,7 +232,7 @@ class _LogisticTransactionsScreenState
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Transaksi akan tampil setelah penerimaan atau pengeluaran dicatat.',
+                              'Transaksi dari API akan tampil di halaman ini.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 11,
@@ -201,17 +243,25 @@ class _LogisticTransactionsScreenState
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(15, 12, 15, 18),
-                      itemCount: data.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (_, index) => _TransactionCard(
-                        tx: data[index],
-                        onTap: () => _open(
-                          LogisticTransactionDetailScreen(
-                            number: data[index].number,
-                          ),
-                        ),
+                  : RefreshIndicator(
+                      color: logisticNavy,
+                      onRefresh: _refresh,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(15, 12, 15, 18),
+                        itemCount: data.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, index) {
+                          final tx = data[index];
+                          return _TransactionCard(
+                            tx: tx,
+                            onTap: () => _open(
+                              LogisticTransactionDetailScreen(
+                                number: tx.number,
+                                isIncoming: tx.isIncoming,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
             ),
@@ -246,19 +296,94 @@ class _LogisticTransactionsScreenState
           ],
         ),
       );
-    },
+    });
+  }
+
+  Future<void> _refresh() async {
+    if (widget.type == null || widget.type == 'in') {
+      await _incoming.refreshData();
+    }
+    if (widget.type == null || widget.type == 'out') {
+      await _outgoing.refreshData();
+    }
+  }
+}
+
+class _ApiTransaction {
+  final Map<String, dynamic> json;
+  final bool isIncoming;
+
+  const _ApiTransaction({required this.json, required this.isIncoming});
+
+  String get number => _firstText(
+    json,
+    isIncoming
+        ? ['rec_number', 'receipt_number', 'number']
+        : ['expen_number', 'expense_number', 'number'],
+    fallback: '-',
   );
+
+  String get date => _firstText(json, ['date', 'created_at']);
+
+  String get description => _firstText(json, ['desc', 'description']);
+
+  String get recipient => _firstText(json, ['recipient']);
+
+  String get sourceName {
+    final relation = json['source'];
+    if (relation is Map)
+      return _firstText(Map<String, dynamic>.from(relation), ['name']);
+    return _firstText(json, ['source_name']);
+  }
+
+  String get itemNames {
+    final details = json['details'] ?? json['items'];
+    if (details is! List) return '';
+    return details
+        .map((detail) {
+          if (detail is! Map) return '';
+          final map = Map<String, dynamic>.from(detail);
+          final item = map['item'];
+          if (item is Map) {
+            return _firstText(Map<String, dynamic>.from(item), [
+              'name',
+              'item_name',
+            ]);
+          }
+          return _firstText(map, ['item_name', 'name']);
+        })
+        .where((name) => name.isNotEmpty)
+        .join(', ');
+  }
+
+  int? get id => int.tryParse(json['id']?.toString() ?? '');
+}
+
+String _firstText(
+  Map<String, dynamic> json,
+  List<String> keys, {
+  String fallback = '',
+}) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value != null && value.toString().trim().isNotEmpty) {
+      return value.toString();
+    }
+  }
+  return fallback;
 }
 
 class _Pill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
   const _Pill({
     required this.label,
     required this.selected,
     required this.onTap,
   });
+
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
@@ -283,18 +408,21 @@ class _Pill extends StatelessWidget {
 }
 
 class _TransactionCard extends StatelessWidget {
-  final LogisticTransaction tx;
+  final _ApiTransaction tx;
   final VoidCallback onTap;
+
   const _TransactionCard({required this.tx, required this.onTap});
+
   @override
   Widget build(BuildContext context) {
-    final store = LogisticStore.instance;
-    final names = tx.lines
-        .map((line) => store.itemById(line.itemId)?.name ?? 'Barang')
-        .toList();
-    final summary = names.length <= 2
-        ? names.join(', ')
-        : '${names.take(2).join(', ')} +${names.length - 2} lainnya';
+    final isIn = tx.isIncoming;
+    final date = DateTime.tryParse(tx.date);
+    final subtitle = [
+      if (date != null) logisticDate(date),
+      if (tx.sourceName.isNotEmpty) tx.sourceName,
+      if (tx.recipient.isNotEmpty) tx.recipient,
+    ].join(' · ');
+
     return LogisticCard(
       padding: const EdgeInsets.all(13),
       onTap: onTap,
@@ -305,14 +433,12 @@ class _TransactionCard extends StatelessWidget {
             width: 39,
             height: 39,
             decoration: BoxDecoration(
-              color: tx.isIncoming ? logisticOk50 : logisticNavy100,
+              color: isIn ? logisticOk50 : logisticNavy100,
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(
-              tx.isIncoming
-                  ? Icons.south_west_rounded
-                  : Icons.north_east_rounded,
-              color: tx.isIncoming ? logisticOk : logisticNavy,
+              isIn ? Icons.south_west_rounded : Icons.north_east_rounded,
+              color: isIn ? logisticOk : logisticNavy,
               size: 19,
             ),
           ),
@@ -335,17 +461,17 @@ class _TransactionCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     LogisticBadge(
-                      tx.isIncoming ? 'Masuk' : 'Keluar',
-                      background: tx.isIncoming
-                          ? logisticOk50
-                          : logisticNavy100,
-                      foreground: tx.isIncoming ? logisticOk : logisticNavy,
+                      isIn ? 'Masuk' : 'Keluar',
+                      background: isIn ? logisticOk50 : logisticNavy100,
+                      foreground: isIn ? logisticOk : logisticNavy,
                     ),
                   ],
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  summary,
+                  tx.itemNames.isEmpty
+                      ? 'Rincian barang belum tersedia'
+                      : tx.itemNames,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -355,19 +481,22 @@ class _TransactionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 5),
-                Text(
-                  '${logisticDate(DateTime.parse(tx.date))} · ${tx.time} · ${logisticWarehouseName(tx.warehouseId)}',
-                  style: const TextStyle(fontSize: 9.5, color: logisticMute),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tx.isIncoming
-                      ? tx.sourceLabel
-                      : '${tx.recipient ?? '—'} · ${tx.organization ?? '—'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 9.5, color: logisticMute),
-                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 9.5, color: logisticMute),
+                  ),
+                if (tx.description.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    tx.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 9.5, color: logisticMute),
+                  ),
+                ],
               ],
             ),
           ),
@@ -384,20 +513,52 @@ class _TransactionCard extends StatelessWidget {
 
 class LogisticTransactionDetailScreen extends StatelessWidget {
   final String number;
-  const LogisticTransactionDetailScreen({super.key, required this.number});
+  final bool? isIncoming;
+
+  const LogisticTransactionDetailScreen({
+    super.key,
+    required this.number,
+    this.isIncoming,
+  });
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: LogisticStore.instance,
-    builder: (context, _) {
-      final store = LogisticStore.instance;
-      final tx = store.transactionByNumber(number);
-      if (tx == null)
+  Widget build(BuildContext context) {
+    final incoming = Get.isRegistered<LogisticIncomingController>()
+        ? Get.find<LogisticIncomingController>()
+        : Get.put(LogisticIncomingController());
+    final outgoing = Get.isRegistered<LogisticOutgoingController>()
+        ? Get.find<LogisticOutgoingController>()
+        : Get.put(LogisticOutgoingController());
+
+    return Obx(() {
+      final incomingJson = incoming.transactions.firstWhereOrNull(
+        (json) =>
+            _firstText(json, ['rec_number', 'receipt_number', 'number']) ==
+            number,
+      );
+      final outgoingJson = outgoing.transactions.firstWhereOrNull(
+        (json) =>
+            _firstText(json, ['expen_number', 'expense_number', 'number']) ==
+            number,
+      );
+
+      final useIncoming = isIncoming ?? (incomingJson != null);
+      final json = useIncoming ? incomingJson : outgoingJson;
+
+      if (json == null) {
         return Scaffold(
+          backgroundColor: logisticBg,
           appBar: const LogisticAppBar(title: 'Detail Transaksi'),
-          body: const Center(child: Text('Transaksi tidak ditemukan.')),
+          body: const Center(
+            child: Text('Transaksi tidak ditemukan pada data yang dimuat.'),
+          ),
         );
-      final isIn = tx.isIncoming;
+      }
+
+      final tx = _ApiTransaction(json: json, isIncoming: useIncoming);
+      final details = json['details'] ?? json['items'];
+      final itemRows = details is List ? details : <dynamic>[];
+
       return Scaffold(
         backgroundColor: logisticBg,
         appBar: LogisticAppBar(title: 'Detail Transaksi', subtitle: tx.number),
@@ -426,68 +587,36 @@ class LogisticTransactionDetailScreen extends StatelessWidget {
                         ),
                       ),
                       LogisticBadge(
-                        isIn ? 'Barang Masuk' : 'Barang Keluar',
-                        background: isIn ? logisticOk50 : logisticOrange50,
-                        foreground: isIn ? logisticOk : const Color(0xFFA84D00),
+                        useIncoming ? 'Barang Masuk' : 'Barang Keluar',
+                        background: useIncoming
+                            ? logisticOk50
+                            : logisticOrange50,
+                        foreground: useIncoming
+                            ? logisticOk
+                            : const Color(0xFFA84D00),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${logisticDateLong(DateTime.parse(tx.date))} · ${tx.time}',
+                    tx.date.isEmpty ? 'Tanggal tidak tersedia' : tx.date,
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 10.5,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              '${tx.lines.length}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 25,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const Text(
-                              'jenis item',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 9.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              logisticWarehouseName(tx.warehouseId),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const Text(
-                              'gudang',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 9.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '${itemRows.length} jenis item',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Text(
+                    'rincian barang',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
                   ),
                 ],
               ),
@@ -497,126 +626,55 @@ class LogisticTransactionDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2),
               child: Column(
                 children: <Widget>[
-                  _DetailRow(
-                    label: 'Tanggal',
-                    value: logisticDateLong(DateTime.parse(tx.date)),
-                  ),
-                  _DetailRow(
-                    label: 'Gudang ${isIn ? 'tujuan' : 'asal'}',
-                    value: logisticWarehouseName(tx.warehouseId),
-                  ),
-                  _DetailRow(label: 'Petugas pencatat', value: tx.officer),
-                  if (isIn)
-                    _DetailRow(label: 'Sumber bantuan', value: tx.sourceLabel),
-                  if (isIn && tx.physicalReceiver != null)
+                  _DetailRow(label: 'Nomor transaksi', value: tx.number),
+                  _DetailRow(label: 'Tanggal', value: tx.date),
+                  if (useIncoming) ...<Widget>[
                     _DetailRow(
-                      label: 'Petugas penerima fisik',
-                      value: tx.physicalReceiver!,
+                      label: 'Sumber bantuan',
+                      value: tx.sourceName.isEmpty ? '—' : tx.sourceName,
                     ),
-                  if (!isIn)
                     _DetailRow(
-                      label: 'Tujuan kegiatan',
-                      value: tx.purpose ?? '—',
+                      label: 'Gudang penyimpanan',
+                      value: _relationName(json, 'storage'),
                     ),
-                  if (!isIn && tx.location != null)
-                    _DetailRow(label: 'Lokasi', value: tx.location!),
-                  if (!isIn)
+                  ] else ...<Widget>[
                     _DetailRow(
                       label: 'Nama penerima',
-                      value: tx.recipient ?? '—',
+                      value: tx.recipient.isEmpty ? '—' : tx.recipient,
                     ),
-                  if (!isIn)
                     _DetailRow(
-                      label: 'Instansi / posko',
-                      value: tx.organization ?? '—',
+                      label: 'Laporan kejadian',
+                      value: json['incident_reports_id']?.toString() ?? '—',
                     ),
-                  if (!isIn && tx.handedOverBy != null)
-                    _DetailRow(
-                      label: 'Petugas penyerah',
-                      value: tx.handedOverBy!,
-                    ),
-                  if (tx.documentNumber != null)
-                    _DetailRow(label: 'No. dokumen', value: tx.documentNumber!),
-                  if (tx.note != null)
-                    _DetailRow(
-                      label: 'Keterangan',
-                      value: tx.note!,
-                      last: true,
-                    ),
+                  ],
+                  _DetailRow(
+                    label: 'Petugas pencatat',
+                    value: _relationName(json, 'user'),
+                  ),
+                  _DetailRow(
+                    label: 'Keterangan',
+                    value: tx.description.isEmpty ? '—' : tx.description,
+                    last: true,
+                  ),
                 ],
               ),
             ),
             const LogisticSectionTitle('Daftar barang'),
-            for (int i = 0; i < tx.lines.length; i++) ...<Widget>[
-              LogisticCard(
-                padding: const EdgeInsets.all(13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            store.itemById(tx.lines[i].itemId)?.name ??
-                                'Barang tidak ditemukan',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w900,
-                              color: logisticNavy,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${isIn ? '+' : '−'}${logisticNumber(tx.lines[i].inputQuantity)} ${tx.lines[i].inputUnit}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: isIn ? logisticOk : logisticNavy,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    if (store.itemById(tx.lines[i].itemId) != null &&
-                        tx.lines[i].inputUnit !=
-                            store.itemById(tx.lines[i].itemId)!.unit)
-                      Text(
-                        'Setara ${logisticNumber(tx.lines[i].quantity)} ${store.itemById(tx.lines[i].itemId)!.unit}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: logisticMute,
-                        ),
-                      ),
-                    if (tx.lines[i].batchCode != null ||
-                        tx.lines[i].expiry != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text(
-                          'Batch ${tx.lines[i].batchCode ?? '—'}${tx.lines[i].expiry == null ? '' : ' · exp. ${logisticDate(DateTime.parse(tx.lines[i].expiry!))}'}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: logisticMute,
-                          ),
-                        ),
-                      ),
-                    if (tx.lines[i].note != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text(
-                          tx.lines[i].note!,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: logisticMute,
-                          ),
-                        ),
-                      ),
-                  ],
+            if (itemRows.isEmpty)
+              const LogisticCard(
+                child: Text(
+                  'Detail barang tidak disertakan dalam respons daftar transaksi.',
+                  style: TextStyle(fontSize: 11, color: logisticMute),
                 ),
               ),
-              if (i < tx.lines.length - 1) const SizedBox(height: 8),
-            ],
+            for (final raw in itemRows)
+              if (raw is Map)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _TransactionItemDetail(
+                    json: Map<String, dynamic>.from(raw),
+                  ),
+                ),
             const SizedBox(height: 12),
             LogisticPrimaryButton(
               label: 'Kembali ke riwayat',
@@ -627,19 +685,101 @@ class LogisticTransactionDetailScreen extends StatelessWidget {
           ],
         ),
       );
-    },
-  );
+    });
+  }
+}
+
+String _relationName(Map<String, dynamic> json, String relationKey) {
+  final relation = json[relationKey];
+  if (relation is Map) {
+    return _firstText(Map<String, dynamic>.from(relation), [
+      'name',
+    ], fallback: '—');
+  }
+  return '—';
+}
+
+class _TransactionItemDetail extends StatelessWidget {
+  final Map<String, dynamic> json;
+
+  const _TransactionItemDetail({required this.json});
+
+  @override
+  Widget build(BuildContext context) {
+    final item = json['item'];
+    final itemMap = item is Map
+        ? Map<String, dynamic>.from(item)
+        : <String, dynamic>{};
+    final name = _firstText(itemMap, [
+      'name',
+    ], fallback: _firstText(json, ['item_name'], fallback: 'Barang'));
+    final qty = json['qty'] ?? json['quantity'] ?? '—';
+    final unit = json['unit'];
+    final unitMap = unit is Map
+        ? Map<String, dynamic>.from(unit)
+        : <String, dynamic>{};
+    final unitName = _firstText(unitMap, ['name'], fallback: '');
+
+    return LogisticCard(
+      padding: const EdgeInsets.all(13),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    color: logisticNavy,
+                  ),
+                ),
+                if (json['batch_number'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Batch ${json['batch_number']}',
+                      style: const TextStyle(fontSize: 10, color: logisticMute),
+                    ),
+                  ),
+                if (json['expired_date'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      'Kedaluwarsa ${json['expired_date']}',
+                      style: const TextStyle(fontSize: 10, color: logisticMute),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Text(
+            '$qty${unitName.isEmpty ? '' : ' $unitName'}',
+            style: const TextStyle(
+              fontSize: 12,
+              color: logisticNavy,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final bool last;
+
   const _DetailRow({
     required this.label,
     required this.value,
     this.last = false,
   });
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -680,11 +820,18 @@ class _DetailRow extends StatelessWidget {
 
 class LogisticSuccessScreen extends StatelessWidget {
   final String number;
-  const LogisticSuccessScreen({super.key, required this.number});
+  final String type;
+
+  const LogisticSuccessScreen({
+    super.key,
+    required this.number,
+    this.type = 'in',
+  });
 
   @override
   Widget build(BuildContext context) {
-    final tx = LogisticStore.instance.transactionByNumber(number);
+    final isIn = type == 'in';
+
     return Scaffold(
       backgroundColor: logisticBg,
       body: SafeArea(
@@ -708,7 +855,7 @@ class LogisticSuccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 21),
               Text(
-                tx?.isIncoming == true
+                isIn
                     ? 'Barang masuk berhasil disimpan'
                     : 'Barang keluar berhasil disimpan',
                 textAlign: TextAlign.center,
@@ -721,7 +868,7 @@ class LogisticSuccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Nomor transaksi sudah tercatat pada prototipe ini.',
+                'Data transaksi berhasil dikirim ke server.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -764,12 +911,11 @@ class LogisticSuccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               LogisticPrimaryButton(
-                label: 'Lihat Detail Transaksi',
+                label: 'Lihat Riwayat Transaksi',
                 icon: Icons.receipt_long_outlined,
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        LogisticTransactionDetailScreen(number: number),
+                    builder: (_) => LogisticTransactionsScreen(type: type),
                   ),
                 ),
               ),
@@ -787,4 +933,41 @@ class LogisticSuccessScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TransactionsError extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _TransactionsError({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(Icons.cloud_off_rounded, color: logisticBad, size: 35),
+          const SizedBox(height: 10),
+          const Text(
+            'Gagal memuat transaksi',
+            style: TextStyle(color: logisticNavy, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: logisticMute, fontSize: 11),
+          ),
+          const SizedBox(height: 12),
+          LogisticPrimaryButton(
+            label: 'Coba lagi',
+            icon: Icons.refresh_rounded,
+            onPressed: onRetry,
+          ),
+        ],
+      ),
+    ),
+  );
 }
