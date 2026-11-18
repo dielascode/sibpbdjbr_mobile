@@ -18,46 +18,89 @@ const Color logisticBad = Color(0xFFB8202A);
 const Color logisticBad50 = Color(0xFFFDEBEC);
 
 const List<String> logisticMonths = <String>[
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 const List<String> logisticCategories = <String>[
-  'Pangan', 'Sandang & Perlengkapan', 'Tenda & Hunian',
-  'Kebersihan & Kesehatan', 'Peralatan',
+  'Pangan',
+  'Sandang & Perlengkapan',
+  'Tenda & Hunian',
+  'Kebersihan & Kesehatan',
+  'Peralatan',
 ];
 const List<String> logisticUnits = <String>[
-  'PAKET', 'BUAH', 'PCS', 'KALENG', 'LEMBAR', 'PASANG', 'BOX', 'DUS', 'UNIT', 'SET',
+  'PAKET',
+  'BUAH',
+  'PCS',
+  'KALENG',
+  'LEMBAR',
+  'PASANG',
+  'BOX',
+  'DUS',
+  'UNIT',
+  'SET',
 ];
 const List<String> logisticSources = <String>[
-  'BNPB', 'BPBD Provinsi Jawa Timur', 'Pemerintah Kabupaten Jember', 'Lainnya',
+  'BNPB',
+  'BPBD Provinsi Jawa Timur',
+  'Pemerintah Kabupaten Jember',
+  'Lainnya',
 ];
 const List<String> logisticOfficers = <String>[
-  'Dewi Lestari', 'Bagas Pratama', 'Yoga Santoso', 'Maya Anggraini',
+  'Dewi Lestari',
+  'Bagas Pratama',
+  'Yoga Santoso',
+  'Maya Anggraini',
 ];
 const Map<String, String> logisticWarehouses = <String, String>{
-  'G1': 'Gudang Utama',
-  'G2': 'Gudang Penyangga',
+  'G1': 'Gudang 1',
+  'G2': 'Gudang 2',
+  'G3': 'Gudang 3',
 };
+
 
 String logisticWarehouseName(String id) => logisticWarehouses[id] ?? id;
 String logisticNumber(num value) {
   final raw = value.round().toString();
   return raw.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 }
+
 String logisticDate(DateTime date) {
   return '${date.day.toString().padLeft(2, '0')} ${logisticMonths[date.month - 1].substring(0, 3)} ${date.year}';
 }
+
 String logisticDateLong(DateTime date) {
-  const days = <String>['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  const days = <String>[
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
   return '${days[date.weekday - 1]}, ${date.day} ${logisticMonths[date.month - 1]} ${date.year}';
 }
+
 String logisticDateKey(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 DateTime? logisticParseDate(String? value) {
   if (value == null || value.isEmpty) return null;
   return DateTime.tryParse(value);
 }
-String logisticMonthLabel(DateTime date) => '${logisticMonths[date.month - 1]} ${date.year}';
+
+String logisticMonthLabel(DateTime date) =>
+    '${logisticMonths[date.month - 1]} ${date.year}';
 
 class LogisticItem {
   final String id;
@@ -87,10 +130,19 @@ class LogisticItem {
   });
 
   LogisticItem copyWith({
-    String? id, String? code, String? name, String? category,
-    String? description, String? unit, String? altUnit, bool clearAltUnit = false,
-    int? conversion, bool clearConversion = false, int? minimum,
-    bool? hasExpiry, bool? active,
+    String? id,
+    String? code,
+    String? name,
+    String? category,
+    String? description,
+    String? unit,
+    String? altUnit,
+    bool clearAltUnit = false,
+    int? conversion,
+    bool clearConversion = false,
+    int? minimum,
+    bool? hasExpiry,
+    bool? active,
   }) => LogisticItem(
     id: id ?? this.id,
     code: code ?? this.code,
@@ -107,12 +159,15 @@ class LogisticItem {
 
   int? factorFor(String inputUnit) {
     if (inputUnit == unit) return 1;
-    if (inputUnit == altUnit && conversion != null && conversion! > 0) return conversion;
+    if (inputUnit == altUnit && conversion != null && conversion! > 0)
+      return conversion;
     return null;
   }
 
   List<String> get transactionUnits =>
-      altUnit != null && conversion != null && conversion! > 0 ? <String>[unit, altUnit!] : <String>[unit];
+      altUnit != null && conversion != null && conversion! > 0
+      ? <String>[unit, altUnit!]
+      : <String>[unit];
 }
 
 class LogisticBatch {
@@ -139,8 +194,10 @@ class LogisticBatch {
   });
 
   bool get isEmpty => remainingQty <= 0;
-  bool get isExpired => expiry != null && expiry!.compareTo(logisticDateKey(DateTime.now())) < 0;
-  bool isExpiredAt(DateTime date) => expiry != null && expiry!.compareTo(logisticDateKey(date)) < 0;
+  bool get isExpired =>
+      expiry != null && expiry!.compareTo(logisticDateKey(DateTime.now())) < 0;
+  bool isExpiredAt(DateTime date) =>
+      expiry != null && expiry!.compareTo(logisticDateKey(date)) < 0;
   bool isUsableAt(DateTime date) => remainingQty > 0 && !isExpiredAt(date);
 }
 
@@ -154,8 +211,13 @@ class LogisticLineDraft {
   String batchId;
 
   LogisticLineDraft({
-    this.itemId = '', this.quantity = '', this.unit = '', this.batchCode = '',
-    this.expiry = '', this.note = '', this.batchId = '',
+    this.itemId = '',
+    this.quantity = '',
+    this.unit = '',
+    this.batchCode = '',
+    this.expiry = '',
+    this.note = '',
+    this.batchId = '',
   });
 }
 
@@ -221,7 +283,8 @@ class LogisticTransaction {
   });
 
   bool get isIncoming => type == 'in';
-  String get sourceLabel => source == 'Lainnya' ? (sourceName ?? 'Lainnya') : (source ?? '—');
+  String get sourceLabel =>
+      source == 'Lainnya' ? (sourceName ?? 'Lainnya') : (source ?? '—');
 }
 
 class LogisticStockSummary {
@@ -267,13 +330,20 @@ class LogisticNotice {
 
   String get label {
     switch (kind) {
-      case 'expired': return 'Kedaluwarsa';
-      case 'critical': return 'Kritis';
-      case 'soon': return 'Segera';
-      case 'watch': return 'Perlu dipantau';
-      case 'low': return 'Menipis';
-      case 'empty': return 'Kosong';
-      default: return 'Aman';
+      case 'expired':
+        return 'Kedaluwarsa';
+      case 'critical':
+        return 'Kritis';
+      case 'soon':
+        return 'Segera';
+      case 'watch':
+        return 'Perlu dipantau';
+      case 'low':
+        return 'Menipis';
+      case 'empty':
+        return 'Kosong';
+      default:
+        return 'Aman';
     }
   }
 }
