@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/logistic_auth_controller.dart';
 import '../models/logistic_models.dart';
 import '../widgets/logistic_widgets.dart';
 import 'logistic_home_screen.dart';
@@ -12,6 +14,15 @@ class LogisticLoginScreen extends StatefulWidget {
 }
 
 class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
+  late final LogisticAuthController _authController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _authController = Get.put(LogisticAuthController());
+  }
+
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
@@ -28,48 +39,27 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
     super.dispose();
   }
 
-  void _fillDemo() {
-    setState(() {
-      _email.text = 'petugas.logistik@contoh.go.id';
-      _password.text = 'logistik123';
-      _emailError = null;
-      _passwordError = null;
-      _loginError = null;
-    });
-  }
-
   Future<void> _login() async {
     final email = _email.text.trim();
+    final password = _password.text;
+
     setState(() {
       _emailError = email.isEmpty
           ? 'Email wajib diisi'
           : (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)
                 ? 'Format email tidak valid'
                 : null);
-      _passwordError = _password.text.isEmpty
-          ? 'Kata sandi wajib diisi'
-          : (_password.text.length < 6
-                ? 'Kata sandi minimal 6 karakter'
-                : null);
-      _loginError = null;
+
+      _passwordError = password.isEmpty ? 'Kata sandi wajib diisi' : null;
     });
-    if (_emailError != null || _passwordError != null) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (!mounted) return;
-    setState(() => _loading = false);
-    if (email.toLowerCase() == 'petugas.logistik@contoh.go.id' &&
-        _password.text == 'logistik123') {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const LogisticHomeScreen()),
-      );
-    } else {
-      setState(
-        () => _loginError =
-            'Email atau kata sandi tidak sesuai. Periksa kembali data Anda.',
-      );
+
+    if (_emailError != null || _passwordError != null) {
+      return;
     }
+
+    FocusScope.of(context).unfocus();
+
+    await _authController.login(email: email, password: password);
   }
 
   @override
@@ -255,53 +245,39 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
                             ),
                           ),
                         ),
-                        if (_loginError != null) ...<Widget>[
-                          const SizedBox(height: 3),
-                          Container(
+                        Obx(() {
+                          if (_authController.errorMessage.value.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return Container(
                             width: double.infinity,
+                            margin: const EdgeInsets.only(top: 3),
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: logisticBad50,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              _loginError!,
+                              _authController.errorMessage.value,
                               style: const TextStyle(
                                 color: logisticBad,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                        ],
+                          );
+                        }),
                         const SizedBox(height: 11),
-                        LogisticPrimaryButton(
-                          label: 'Masuk ke Logistik',
-                          onPressed: _login,
-                          icon: Icons.login_rounded,
-                          busy: _loading,
+                        Obx(
+                          () => LogisticPrimaryButton(
+                            label: 'Masuk ke Logistik',
+                            onPressed: _login,
+                            icon: Icons.login_rounded,
+                            busy: _authController.isLoading.value,
+                          ),
                         ),
                         const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TextButton.icon(
-                            onPressed: _fillDemo,
-                            icon: const Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                            ),
-                            label: const Text(
-                              'Isi akun demo',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: logisticNavy,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -315,14 +291,6 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Center(
-                    child: Text(
-                      'Prototype lokal · data contoh, belum terhubung ke server',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white38, fontSize: 9),
                     ),
                   ),
                 ],
