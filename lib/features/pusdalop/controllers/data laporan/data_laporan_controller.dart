@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../models/data_laporan/laporan_item_model.dart';
+import '../../screens/ekspor_laporan_screen.dart';
 
 class DataLaporanController extends ChangeNotifier {
   String _selectedStatusFilter = 'Semua';
@@ -134,6 +136,6 @@ class DataLaporanController extends ChangeNotifier {
   }
 
   void onExportTap() {
-    debugPrint('Mengekspor ${filteredReports.length} data laporan bencana...');
+    Get.to(() => const EksporLaporanScreen());
   }
 }

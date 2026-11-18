@@ -7,11 +7,13 @@ import '../models/pusdalop_models.dart';
 import '../widgets/pusdalop_ui.dart';
 
 class RiwayatPenangananScreen extends StatelessWidget {
-  const RiwayatPenangananScreen({super.key});
+  final LaporanRef? laporan;
+
+  const RiwayatPenangananScreen({super.key, this.laporan});
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.put(RiwayatPenangananController());
+    final c = Get.put(RiwayatPenangananController(laporan: laporan));
 
     return Scaffold(
       backgroundColor: Colors.white,

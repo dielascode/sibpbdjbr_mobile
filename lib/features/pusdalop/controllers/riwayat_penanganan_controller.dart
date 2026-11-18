@@ -5,10 +5,13 @@ import '../services/pusdalop_service.dart';
 
 class RiwayatPenangananController extends GetxController {
   final PusdalopService _service = PusdalopService();
-  final LaporanRef laporan = LaporanRef.fromArgs(Get.arguments);
+  final LaporanRef laporan;
 
   final isLoading = true.obs;
   final riwayat = Rxn<RiwayatPenanganan>();
+
+  RiwayatPenangananController({LaporanRef? laporan})
+    : laporan = laporan ?? LaporanRef.fromArgs(Get.arguments);
 
   String get subtitle {
     final r = riwayat.value;

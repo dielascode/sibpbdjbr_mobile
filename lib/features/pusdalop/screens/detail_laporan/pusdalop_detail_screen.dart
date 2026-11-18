@@ -70,7 +70,7 @@ class _PusdalopDetailScreenState extends State<PusdalopDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: DetailBottomActions(
-            onHistoryTap: _controller.onHistoryTap,
+            onHistoryTap: () => _controller.onHistoryTap(context),
             onMapTap: _controller.onMapTap,
           ),
         ),

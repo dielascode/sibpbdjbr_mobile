@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../models/data_laporan/laporan_item_model.dart';
 import '../../models/detail laporan/pusdalop_detail_model.dart';
+import '../../models/pusdalop_models.dart';
+import '../../screens/detail_dampak_screen.dart' as dampak_lain;
 import '../../screens/detail_kejadian/detail_kejadian_screen.dart';
 import '../../screens/detail_dampak/detail_dampak_screen.dart';
 import '../../screens/dampak_rumah/dampak_penduduk_screen.dart';
+import '../../screens/dokumentasi_screen.dart';
+import '../../screens/riwayat_penanganan_screen.dart';
 
 class PusdalopDetailController extends ChangeNotifier {
   late PusdalopDetailModel _detail;
@@ -83,8 +88,18 @@ class PusdalopDetailController extends ChangeNotifier {
         context,
         MaterialPageRoute(builder: (_) => const DampakPendudukScreen()),
       );
+    } else if (menu.id == 'dampak_lain') {
+      Get.to(
+        () => const dampak_lain.DetailDampakScreen(),
+        arguments: _currentLaporanRef,
+      );
+    } else if (menu.id == 'dokumentasi') {
+      Get.to(() => const DokumentasiScreen(), arguments: _currentLaporanRef);
     }
   }
+
+  LaporanRef get _currentLaporanRef =>
+      LaporanRef(id: _detail.reportCode, kategori: _detail.disasterType);
 
   void onChangeTeamTap(BuildContext context) {
     debugPrint('Buka modal/halaman Ubah Tim Penanganan');
@@ -94,8 +109,12 @@ class PusdalopDetailController extends ChangeNotifier {
     debugPrint('Menghubungi komandan: ${_detail.responseTeam.commanderPhone}');
   }
 
-  void onHistoryTap() {
-    debugPrint('Buka Riwayat Penanganan: ${_detail.reportCode}');
+  void onHistoryTap(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RiwayatPenangananScreen(laporan: _currentLaporanRef),
+      ),
+    );
   }
 
   void onMapTap() {
