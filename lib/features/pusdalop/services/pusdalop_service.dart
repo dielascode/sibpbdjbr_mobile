@@ -1,0 +1,120 @@
+import 'dart:math';
+
+import '../models/pusdalop_models.dart';
+
+/// DATA DUMMY. Semua method di sini nanti diganti dengan panggilan API Laravel
+/// lewat `lib/services/api_client.dart`. Signature method sengaja dibuat
+/// sederhana supaya controller tidak perlu diubah saat API sudah ada.
+class PusdalopService {
+  // ---------------- Detail Dampak ----------------
+  Future<DampakLain> getDampak(String laporanId) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    return const DampakLain(
+      nama: 'Jalan',
+      rusakRingan: 1,
+      rusakSedang: 2,
+      rusakBerat: 1,
+      jumlah: 1,
+      luas: '2',
+      keterangan:
+          'Hujan deras selama 4 jam berturut-turut mengakibatkan tanggul sungai '
+          'Kalijompo meluap setinggi 70 cm. 15 rumah warga tergenang dan '
+          'membutuhkan perahu karet evakuasi lansia.',
+    );
+  }
+
+  Future<void> simpanDampak(String laporanId, DampakLain data) async {
+    // TODO: POST/PUT ke Laravel
+    await Future.delayed(const Duration(milliseconds: 600));
+  }
+
+  // ---------------- Dokumentasi ----------------
+  Future<List<FotoLapangan>> getFoto(String laporanId) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    return const [
+      FotoLapangan(id: '1', waktu: '08:14 WIB'),
+      FotoLapangan(id: '2', waktu: '08:15 WIB'),
+    ];
+  }
+
+  Future<void> simpanFoto(String laporanId, List<FotoLapangan> foto) async {
+    // TODO: upload multipart ke Laravel
+    await Future.delayed(const Duration(milliseconds: 600));
+  }
+
+  // ---------------- Riwayat Penanganan ----------------
+  Future<RiwayatPenanganan> getRiwayat(String laporanId) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    return const RiwayatPenanganan(
+      idLaporan: 'LP-260930-018',
+      judul: 'Banjir Sumberbaru',
+      durasi: '3j 10m',
+      statusLabel: 'DALAM PENANGANAN',
+      steps: [
+        RiwayatStep(
+          judul: 'Dalam Penanganan',
+          waktu: '10:32',
+          keterangan: 'Tim tiba dan memulai evakuasi • AR',
+        ),
+        RiwayatStep(
+          judul: 'Menuju Lokasi',
+          waktu: '09:05',
+          keterangan: 'Tim Reaksi Cepat 02 berangkat',
+        ),
+        RiwayatStep(
+          judul: 'Tim Ditugaskan',
+          waktu: '08:52',
+          keterangan: 'Ditugaskan oleh Dinda Maharani',
+        ),
+        RiwayatStep(
+          judul: 'Laporan Terverifikasi',
+          waktu: '08:45',
+          keterangan: 'Verifikasi melalui call center',
+        ),
+        RiwayatStep(
+          judul: 'Laporan Dibuat',
+          waktu: '08:35',
+          keterangan: 'Sumber: Call center 112',
+        ),
+      ],
+      umpanBalik: UmpanBalik(
+        judul: 'Evakuasi 18 warga dan pemasangan tali pengaman',
+        deskripsi:
+            'Ketinggian air mulai turun. Akses kendaraan roda dua masih terbatas.',
+        jumlahFoto: 3,
+      ),
+    );
+  }
+
+  // ---------------- Ekspor Laporan ----------------
+  /// Perkiraan jumlah laporan sesuai filter. `null` = semua.
+  Future<int> hitungLaporan({
+    required DateTime mulai,
+    required DateTime selesai,
+    String? jenis,
+    String? kecamatan,
+    String? status,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    var n = 40;
+    if (jenis != null) n -= 14;
+    if (kecamatan != null) n -= 12;
+    if (status != null) n -= 10;
+    final hari = min(30, max(1, selesai.difference(mulai).inDays + 1));
+    return max(0, (n * hari / 30).round());
+  }
+
+  /// TODO: panggil endpoint ekspor Laravel, simpan file (path_provider),
+  /// lalu buka (open_filex).
+  Future<void> eksporLaporan({
+    required DateTime mulai,
+    required DateTime selesai,
+    String? jenis,
+    String? kecamatan,
+    String? status,
+    required String format,
+    required String namaFile,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 1200));
+  }
+}
