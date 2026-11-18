@@ -13,6 +13,18 @@ import '../features/pusdalop/screens/pusdalop_login_screen.dart';
 import '../features/pusdalop/screens/pusdalop_dashboard_screen.dart';
 import '../features/pusdalop/screens/buat_laporan.dart';
 import '../features/logistic/screens/logistic_login_screen.dart';
+import '../features/prabencana/prabencana_routes.dart';
+import '../features/prabencana/screens/login_screen.dart';
+import '../features/prabencana/screens/dashboard_screen.dart';
+import '../features/prabencana/screens/portal_screen.dart';
+import '../features/prabencana/screens/detail_screen.dart';
+import '../features/prabencana/screens/form_screen.dart';
+import '../features/prabencana/screens/agenda_screen.dart';
+import '../features/prabencana/screens/history_screen.dart';
+import '../features/prabencana/screens/activity_detail_screen.dart';
+import '../features/prabencana/screens/activity_program_selector_screen.dart';
+import '../features/prabencana/screens/notification_screen.dart';
+import '../features/prabencana/screens/account_screen.dart';
 
 abstract class AppRoutes {
   static const root = '/';
@@ -27,6 +39,16 @@ abstract class AppRoutes {
   static const logisticLogin = '/logistic/login';
   static const pusdalopDashboard = '/pusdalop/dashboard';
   static const buatLaporan = '/pusdalop/buat-laporan';
+  static const prabencanaLogin = PrabencanaRoutes.login;
+  static const prabencanaDashboard = PrabencanaRoutes.dashboard;
+  static const prabencanaPortal = PrabencanaRoutes.portal;
+  static const prabencanaDetail = PrabencanaRoutes.detail;
+  static const prabencanaForm = PrabencanaRoutes.form;
+  static const prabencanaAgenda = PrabencanaRoutes.agenda;
+  static const prabencanaHistory = PrabencanaRoutes.history;
+  static const prabencanaActivity = PrabencanaRoutes.activity;
+  static const prabencanaNotifications = PrabencanaRoutes.notifications;
+  static const prabencanaAccount = PrabencanaRoutes.account;
 }
 
 class AppPages {
@@ -78,6 +100,66 @@ class AppPages {
     GetPage(
       name: AppRoutes.buatLaporan,
       page: () => const BuatLaporanScreen(),
+    ),
+   GetPage(
+      name: AppRoutes.prabencanaLogin,
+      page: () => const PrabencanaLoginScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaDashboard,
+      page: () => const PrabencanaDashboardScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaPortal,
+      page: () => const PrabencanaPortalScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaDetail,
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaDetailScreen(
+          program: map['program']?.toString() ?? 'DESTANA',
+          id: int.tryParse('${map['id'] ?? -1}') ?? -1,
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaForm,
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaFormScreen(
+          program: map['program']?.toString() ?? 'DESTANA',
+          refId: int.tryParse('${map['refId']}'),
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaAgenda,
+      page: () => const PrabencanaAgendaScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaHistory,
+      page: () => const PrabencanaHistoryScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaActivity,
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaActivityDetailScreen(
+          id: int.tryParse('${map['id'] ?? -1}') ?? -1,
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaNotifications,
+      page: () => const PrabencanaNotificationsScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaAccount,
+      page: () => const PrabencanaAccountScreen(),
     ),
   ];
 }

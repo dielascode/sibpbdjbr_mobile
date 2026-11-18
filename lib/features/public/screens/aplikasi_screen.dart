@@ -317,6 +317,9 @@ class _ServiceItem extends StatelessWidget {
         if (title == 'Logistik') {
           Get.toNamed(AppRoutes.logisticLogin);
         }
+        if (title == 'Prabencana') {
+          Get.toNamed(AppRoutes.prabencanaLogin);
+        }
       },
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
@@ -372,6 +375,9 @@ class _ServiceItem extends StatelessWidget {
                   }
                   if (title == 'Logistik') {
                     Get.toNamed(AppRoutes.logisticLogin);
+                  }
+                  if (title == 'Prabencana') {
+                    Get.toNamed(AppRoutes.prabencanaLogin);
                   }
                 },
                 style: ElevatedButton.styleFrom(
