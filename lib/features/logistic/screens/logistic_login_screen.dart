@@ -20,9 +20,10 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
   void initState() {
     super.initState();
 
-    _authController = Get.put(LogisticAuthController());
+    _authController = Get.put(LogisticAuthController()); //inisiasi controller, jadi dia bakal dimasukin ke variabel _authController
   }
 
+  //dibawah ini ngambil data dari textediting controller
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
@@ -33,33 +34,34 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
   String? _loginError;
 
   @override
-  void dispose() {
+  void dispose() { //ini berguna untuk membersikan kelebihan memory saat file ditutup. memory yang dimaksud disini adalah inputan
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  Future<void> _login() async {
-    final email = _email.text.trim();
-    final password = _password.text;
+  //method private karna diawali dengan _, mewakili hasil yang belum ada dan akan ada di masa depan. butuh wakatu dulu karna pakai void jadi tidak mengembalikan nilai ke pemanggul
+  Future<void> _login() async { //dia dipakai agar saat mengirimkan request aplikasi tdak macet karna harus menunggu balasan server
+    final email = _email.text.trim(); //menghapus spasi 
+    final password = _password.text; //mengambil password dari variabel yang private untuk jadi publik
 
-    setState(() {
-      _emailError = email.isEmpty
+    setState(() { //validasi form ini berguna jika email dan password yang diisikan kosong atau tidak benar maka pesan erornya akan di tarik ke 
+      _emailError = email.isEmpty //variabel private _emailEror
           ? 'Email wajib diisi'
           : (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)
                 ? 'Format email tidak valid'
                 : null);
 
-      _passwordError = password.isEmpty ? 'Kata sandi wajib diisi' : null;
+      _passwordError = password.isEmpty ? 'Kata sandi wajib diisi' : null; //dan variabel private _emailEror
     });
 
-    if (_emailError != null || _passwordError != null) {
+    if (_emailError != null || _passwordError != null) { //kalau ada yang salah prosesnya berenti
       return;
     }
 
-    FocusScope.of(context).unfocus();
+    FocusScope.of(context).unfocus(); //nutup kibod
 
-    await _authController.login(email: email, password: password);
+    await _authController.login(email: email, password: password); //memanggil controller, nunggu respon server disini
   }
 
   @override
