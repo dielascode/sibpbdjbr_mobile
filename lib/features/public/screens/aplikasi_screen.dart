@@ -272,7 +272,9 @@ class AplikasiScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                Get.toNamed(AppRoutes.trcLogin);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.orange,
                 elevation: 0,
@@ -319,6 +321,9 @@ class _ServiceItem extends StatelessWidget {
         }
         if (title == 'Prabencana') {
           Get.toNamed(AppRoutes.prabencanaLogin);
+        }
+        if (title == 'Tim Lapangan') {
+          Get.toNamed(AppRoutes.trcLogin);
         }
       },
       child: Container(
@@ -378,6 +383,9 @@ class _ServiceItem extends StatelessWidget {
                   }
                   if (title == 'Prabencana') {
                     Get.toNamed(AppRoutes.prabencanaLogin);
+                  }
+                  if (title == 'Tim Lapangan') {
+                    Get.toNamed(AppRoutes.trcLogin);
                   }
                 },
                 style: ElevatedButton.styleFrom(

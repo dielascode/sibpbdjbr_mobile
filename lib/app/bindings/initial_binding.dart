@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../core/services/storage_service.dart';
 import '../../core/services/api_service.dart';
+import '../../features/trc/services/trc_store.dart';
 
 class InitialBinding extends Bindings {
   @override
@@ -17,5 +18,7 @@ class InitialBinding extends Bindings {
       ApiService(Get.find<StorageService>()),
       permanent: true,
     );
+
+    Get.put<TrcStore>(TrcStore(), permanent: true);
   }
 }

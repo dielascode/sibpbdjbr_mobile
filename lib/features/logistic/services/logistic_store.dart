@@ -21,8 +21,8 @@ class LogisticStore extends ChangeNotifier {
   int criticalDays = 7;
   int soonDays = 30;
   int watchDays = 90;
-  String officerName = 'Dewi Lestari';
-  final String officerEmail = 'petugas.logistik@contoh.go.id';
+  String officerName = 'Admin Logistik';
+  final String officerEmail = 'logistik@sibpbd.test';
 
   List<LogisticItem> get items => List<LogisticItem>.unmodifiable(_items);
   List<LogisticBatch> get batches => List<LogisticBatch>.unmodifiable(_batches);
