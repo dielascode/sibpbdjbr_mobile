@@ -86,7 +86,11 @@ class PusdalopDetailController extends ChangeNotifier {
     } else if (menu.id == 'dampak_penduduk') {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const DampakPendudukScreen()),
+        MaterialPageRoute(
+          builder: (_) => DampakPendudukScreen(
+            laporanId: _currentLaporanRef.id.toString(),
+          ),
+        ),
       );
     } else if (menu.id == 'dampak_lain') {
       Get.to(
