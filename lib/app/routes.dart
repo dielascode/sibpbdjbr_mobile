@@ -28,6 +28,13 @@ import '../features/prabencana/screens/activity_detail_screen.dart';
 import '../features/prabencana/screens/activity_program_selector_screen.dart';
 import '../features/prabencana/screens/notification_screen.dart';
 import '../features/prabencana/screens/account_screen.dart';
+import '../features/trc/models/trc_models.dart';
+import '../features/trc/screens/trc_login_screen.dart';
+import '../features/trc/screens/trc_dashboard_screen.dart';
+import '../features/trc/screens/trc_task_screens.dart';
+import '../features/trc/screens/trc_report_screens.dart';
+import '../features/trc/screens/trc_history_screens.dart';
+import '../features/trc/screens/trc_profile_screens.dart';
 
 abstract class AppRoutes {
   static const root = '/';
@@ -56,6 +63,23 @@ abstract class AppRoutes {
   static const prabencanaActivity = PrabencanaRoutes.activity;
   static const prabencanaNotifications = PrabencanaRoutes.notifications;
   static const prabencanaAccount = PrabencanaRoutes.account;
+  static const trcLogin = TrcRoutes.login;
+  static const trcDashboard = TrcRoutes.dashboard;
+  static const trcDetail = TrcRoutes.detail;
+  static const trcCoordinates = TrcRoutes.coordinates;
+  static const trcImpact = TrcRoutes.impact;
+  static const trcInitialCondition = TrcRoutes.initialCondition;
+  static const trcNeeds = TrcRoutes.needs;
+  static const trcActive = TrcRoutes.active;
+  static const trcUpdate = TrcRoutes.update;
+  static const trcRequest = TrcRoutes.request;
+  static const trcFinalReport = TrcRoutes.finalReport;
+  static const trcHistory = TrcRoutes.history;
+  static const trcHistoryDetail = TrcRoutes.historyDetail;
+  static const trcNotifications = TrcRoutes.notifications;
+  static const trcAccount = TrcRoutes.account;
+  static const trcAccountSub = TrcRoutes.accountSub;
+
 }
 
 class AppPages {
@@ -184,5 +208,22 @@ class AppPages {
       name: AppRoutes.pusdalopDokumentasi,
       page: () => const DokumentasiScreen(),
     ),
+    
+    GetPage(name: AppRoutes.trcLogin, page: () => const TrcLoginScreen()),
+    GetPage(name: AppRoutes.trcDashboard, page: () => const TrcDashboardScreen()),
+    GetPage(name: AppRoutes.trcDetail, page: () => const TrcDetailScreen()),
+    GetPage(name: AppRoutes.trcCoordinates, page: () => const TrcCoordinatesScreen()),
+    GetPage(name: AppRoutes.trcImpact, page: () => const TrcImpactScreen()),
+    GetPage(name: AppRoutes.trcInitialCondition, page: () => const TrcInitialConditionScreen()),
+    GetPage(name: AppRoutes.trcNeeds, page: () => const TrcNeedsScreen()),
+    GetPage(name: AppRoutes.trcActive, page: () => const TrcActiveTaskScreen()),
+    GetPage(name: AppRoutes.trcUpdate, page: () => const TrcUpdateScreen()),
+    GetPage(name: AppRoutes.trcRequest, page: () => const TrcRequestScreen()),
+    GetPage(name: AppRoutes.trcFinalReport, page: () => const TrcFinalReportScreen()),
+    GetPage(name: AppRoutes.trcHistory, page: () => const TrcHistoryScreen()),
+    GetPage(name: AppRoutes.trcHistoryDetail, page: () => const TrcHistoryDetailScreen()),
+    GetPage(name: AppRoutes.trcNotifications, page: () => const TrcNotificationsScreen()),
+    GetPage(name: AppRoutes.trcAccount, page: () => const TrcAccountScreen()),
+    GetPage(name: AppRoutes.trcAccountSub, page: () => const TrcAccountSubScreen()),
   ];
 }
