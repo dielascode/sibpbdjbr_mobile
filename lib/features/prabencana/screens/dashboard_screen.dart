@@ -1,264 +1,326 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/prabencana_auth_controller.dart';
+import '../controllers/prabencana_data_controller.dart';
 import '../models/models.dart';
 import '../prabencana_routes.dart';
 import '../services/store.dart';
 import '../widgets/widgets.dart';
 import 'activity_program_selector_screen.dart';
 
-class PrabencanaDashboardScreen extends StatelessWidget {
+class PrabencanaDashboardScreen extends StatefulWidget {
   const PrabencanaDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final counts = <String, int>{
-      PrabencanaProgram.destana: PrabencanaStore.destanas.length,
-      PrabencanaProgram.kencana: PrabencanaStore.kencanas.length,
-      PrabencanaProgram.pestana: PrabencanaStore.pestanas.length,
-      PrabencanaProgram.spab: PrabencanaStore.spabs.length,
-    };
-    final today = PrabencanaStore.dateKey(DateTime.now());
-    final upcoming =
-        PrabencanaStore.activities
-            .where(
-              (PrabencanaActivity a) =>
-                  a.date.compareTo(today) >= 0 &&
-                  (a.status == PrabencanaStatus.scheduled ||
-                      a.status == PrabencanaStatus.ongoing),
-            )
-            .toList()
-          ..sort((a, b) => a.date.compareTo(b.date));
-    final recent =
-        PrabencanaStore.activities
-            .where(
-              (PrabencanaActivity a) => a.status == PrabencanaStatus.completed,
-            )
-            .toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
+  State<PrabencanaDashboardScreen> createState() =>
+      _PrabencanaDashboardScreenState();
+}
 
-    return PrabencanaPage(
-      showBottomNav: true,
-      children: <Widget>[
-        _header(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: InkWell(
-            onTap: () => Get.toNamed<void>(PrabencanaRoutes.agenda),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
+class _PrabencanaDashboardScreenState extends State<PrabencanaDashboardScreen> {
+  PrabencanaDataController get _dataController =>
+      Get.find<PrabencanaDataController>();
+  PrabencanaAuthController get _authController =>
+      Get.find<PrabencanaAuthController>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_dataController.hasLoaded) {
+      _dataController.loadAll();
+    }
+    if (_authController.currentUser.value == null) {
+      _authController.loadProfile(silent: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final counts = <String, int>{
+        PrabencanaProgram.destana: _dataController.destanas.length,
+        PrabencanaProgram.kencana: _dataController.kencanas.length,
+        PrabencanaProgram.pestana: _dataController.pestanas.length,
+        PrabencanaProgram.spab: _dataController.spabs.length,
+      };
+      final allActivities = _dataController.activities;
+      final today = PrabencanaStore.dateKey(DateTime.now());
+      final upcoming =
+          allActivities
+              .where(
+                (PrabencanaActivity a) =>
+                    a.date.compareTo(today) >= 0 &&
+                    (a.status == PrabencanaStatus.scheduled ||
+                        a.status == PrabencanaStatus.ongoing),
+              )
+              .toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
+      final recent =
+          allActivities
+              .where(
+                (PrabencanaActivity a) =>
+                    a.status == PrabencanaStatus.completed,
+              )
+              .toList()
+            ..sort((a, b) => b.date.compareTo(a.date));
+
+      return PrabencanaPage(
+        showBottomNav: true,
+        children: <Widget>[
+          _header(),
+          if (_dataController.isLoading.value && !_dataController.hasLoaded)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(
                 color: prabencanaOrange,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x33FF8C00),
-                    blurRadius: 18,
-                    offset: Offset(0, 7),
-                  ),
-                ],
+                backgroundColor: prabencanaLine,
+                minHeight: 3,
               ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: InkWell(
+              onTap: () => Get.toNamed<void>(PrabencanaRoutes.agenda),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: prabencanaOrange,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0x33FF8C00),
+                      blurRadius: 18,
+                      offset: Offset(0, 7),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.white,
+                      size: 21,
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Informasi',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Data master, indikator, dan lembaga tetap dikelola melalui website. Aplikasi ini tersinkron untuk pencatatan aktivitas.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          PrabencanaSection(
+            title: 'Ringkasan',
+            action: InkWell(
+              onTap: _dataController.isLoading.value
+                  ? null
+                  : () => _dataController.loadAll(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Icon(
-                    Icons.info_outline_rounded,
-                    color: Colors.white,
-                    size: 21,
+                    Icons.refresh_rounded,
+                    size: 14,
+                    color: _dataController.isLoading.value
+                        ? prabencanaMuted
+                        : prabencanaOrange,
                   ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Informasi',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Data master, indikator, dan lembaga tetap dikelola melalui website. Aplikasi ini untuk pencatatan aktivitas.',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.5,
-                            height: 1.45,
-                          ),
-                        ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _dataController.isLoading.value
+                        ? 'Memuat...'
+                        : 'Muat ulang',
+                    style: TextStyle(
+                      color: _dataController.isLoading.value
+                          ? prabencanaMuted
+                          : prabencanaOrange,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            child: Column(
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _statCard(
+                        counts[PrabencanaProgram.destana]!,
+                        PrabencanaProgram.destana,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _statCard(
+                        counts[PrabencanaProgram.kencana]!,
+                        PrabencanaProgram.kencana,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _statCard(
+                        counts[PrabencanaProgram.pestana]!,
+                        PrabencanaProgram.pestana,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _statCard(
+                        counts[PrabencanaProgram.spab]!,
+                        PrabencanaProgram.spab,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          PrabencanaSection(
+            title: 'Program Prabencana',
+            child: Column(
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _programCard(
+                        PrabencanaProgram.destana,
+                        counts[PrabencanaProgram.destana]!,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _programCard(
+                        PrabencanaProgram.kencana,
+                        counts[PrabencanaProgram.kencana]!,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _programCard(
+                        PrabencanaProgram.pestana,
+                        counts[PrabencanaProgram.pestana]!,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _programCard(
+                        PrabencanaProgram.spab,
+                        counts[PrabencanaProgram.spab]!,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          PrabencanaSection(
+            title: 'Agenda Terdekat',
+            icon: Icons.calendar_month_rounded,
+            action: TextButton(
+              onPressed: () => Get.toNamed<void>(PrabencanaRoutes.agenda),
+              child: const Text(
+                'Lihat semua',
+                style: TextStyle(
+                  color: prabencanaOrange,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            child: upcoming.isEmpty
+                ? const PrabencanaEmpty(
+                    text: 'Belum ada jadwal kegiatan yang tersedia.',
+                  )
+                : Column(
+                    children: <Widget>[
+                      for (final activity in upcoming.take(3)) ...<Widget>[
+                        _agendaTile(activity),
+                        const SizedBox(height: 10),
                       ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        PrabencanaSection(
-          title: 'Ringkasan',
-          child: Column(
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _statCard(
-                      counts[PrabencanaProgram.destana]!,
-                      PrabencanaProgram.destana,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _statCard(
-                      counts[PrabencanaProgram.kencana]!,
-                      PrabencanaProgram.kencana,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _statCard(
-                      counts[PrabencanaProgram.pestana]!,
-                      PrabencanaProgram.pestana,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _statCard(
-                      counts[PrabencanaProgram.spab]!,
-                      PrabencanaProgram.spab,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              const Text(
-                '* Angka contoh untuk prototype, bukan data resmi BPBD. Pada implementasi berasal dari database.',
-                style: TextStyle(color: prabencanaMuted, fontSize: 9.5),
-              ),
-            ],
-          ),
-        ),
-        PrabencanaSection(
-          title: 'Program Prabencana',
-          child: Column(
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _programCard(
-                      PrabencanaProgram.destana,
-                      counts[PrabencanaProgram.destana]!,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _programCard(
-                      PrabencanaProgram.kencana,
-                      counts[PrabencanaProgram.kencana]!,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _programCard(
-                      PrabencanaProgram.pestana,
-                      counts[PrabencanaProgram.pestana]!,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _programCard(
-                      PrabencanaProgram.spab,
-                      counts[PrabencanaProgram.spab]!,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        PrabencanaSection(
-          title: 'Agenda Terdekat',
-          icon: Icons.calendar_month_rounded,
-          action: TextButton(
-            onPressed: () => Get.toNamed<void>(PrabencanaRoutes.agenda),
-            child: const Text(
-              'Lihat semua',
-              style: TextStyle(
-                color: prabencanaOrange,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          child: upcoming.isEmpty
-              ? const PrabencanaEmpty(
-                  text: 'Belum ada jadwal kegiatan yang tersedia.',
-                )
-              : Column(
-                  children: <Widget>[
-                    for (final activity in upcoming.take(3)) ...<Widget>[
-                      _agendaTile(activity),
-                      const SizedBox(height: 10),
                     ],
-                  ],
+                  ),
+          ),
+          PrabencanaSection(
+            title: 'Aktivitas Terbaru',
+            icon: Icons.assignment_outlined,
+            action: TextButton(
+              onPressed: () => Get.toNamed<void>(PrabencanaRoutes.history),
+              child: const Text(
+                'Riwayat',
+                style: TextStyle(
+                  color: prabencanaOrange,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
                 ),
-        ),
-        PrabencanaSection(
-          title: 'Aktivitas Terbaru',
-          icon: Icons.assignment_outlined,
-          action: TextButton(
-            onPressed: () => Get.toNamed<void>(PrabencanaRoutes.history),
-            child: const Text(
-              'Riwayat',
-              style: TextStyle(
-                color: prabencanaOrange,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
-          child: recent.isEmpty
-              ? const PrabencanaEmpty(text: 'Belum ada aktivitas terbaru.')
-              : Column(
-                  children: <Widget>[
-                    for (final activity in recent.take(3)) ...<Widget>[
-                      PrabencanaActivityTile(activity: activity),
-                      const SizedBox(height: 10),
+            child: recent.isEmpty
+                ? const PrabencanaEmpty(text: 'Belum ada aktivitas terbaru.')
+                : Column(
+                    children: <Widget>[
+                      for (final activity in recent.take(3)) ...<Widget>[
+                        PrabencanaActivityTile(activity: activity),
+                        const SizedBox(height: 10),
+                      ],
                     ],
-                  ],
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-          child: PrabencanaButton(
-            label: 'Catat Aktivitas Operasional',
-            icon: Icons.edit_note_rounded,
-            onPressed: () {
-              Get.to<void>(
-                () => ActivityProgramSelectorScreen(
-                  onProgramSelected: (String program) {
-                    Get.offNamed<void>(
-                      PrabencanaRoutes.form,
-                      arguments: <String, dynamic>{'program': program},
-                    );
-                  },
-                ),
-              );
-            },
+                  ),
           ),
-        ),
-      ],
-    );
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+            child: PrabencanaButton(
+              label: 'Catat Aktivitas Operasional',
+              icon: Icons.edit_note_rounded,
+              onPressed: () {
+                Get.to<void>(
+                  () => ActivityProgramSelectorScreen(
+                    onProgramSelected: (String program) {
+                      Get.offNamed<void>(
+                        PrabencanaRoutes.form,
+                        arguments: <String, dynamic>{'program': program},
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   Widget _header() => Container(
@@ -273,10 +335,10 @@ class PrabencanaDashboardScreen extends StatelessWidget {
             color: prabencanaNavy,
             shape: BoxShape.circle,
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'RW',
-              style: TextStyle(
+              _authController.initials,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
@@ -285,11 +347,11 @@ class PrabencanaDashboardScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 11),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
+              const Text(
                 'PRABENCANA',
                 style: TextStyle(
                   color: prabencanaNavy,
@@ -298,10 +360,10 @@ class PrabencanaDashboardScreen extends StatelessWidget {
                   letterSpacing: -.3,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Halo, Rina Wulandari',
-                style: TextStyle(color: prabencanaMuted, fontSize: 10.5),
+                'Halo, ${_authController.displayName}',
+                style: const TextStyle(color: prabencanaMuted, fontSize: 10.5),
               ),
             ],
           ),
@@ -486,7 +548,7 @@ class PrabencanaDashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${activity.name} • ${PrabencanaStore.programName(activity.program, activity.refId)}',
+                  '${activity.name} • ${_dataController.programName(activity.program, activity.refId)}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -497,7 +559,7 @@ class PrabencanaDashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${activity.location} • ${PrabencanaStore.formatDate(activity.date)}, ${activity.time ?? '--:--'} WIB',
+                  '${activity.location} • ${PrabencanaStore.formatDate(activity.date)}${activity.time == null ? '' : ', ${activity.time} WIB'}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: prabencanaMuted, fontSize: 9.5),

@@ -46,6 +46,7 @@ dependencies:
   get_storage: ^2.1.1
 
   image_picker: ^1.1.2
+  file_picker: ^13.4.1
   cross_file: ^0.3.4
   url_launcher: ^6.3.2
   share_plus: ^13.3.1
