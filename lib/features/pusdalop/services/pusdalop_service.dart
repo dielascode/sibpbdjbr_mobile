@@ -1,11 +1,80 @@
 import 'dart:math';
 
+import '../../../core/services/api_service.dart';
 import '../models/pusdalop_models.dart';
+
+import 'package:get/get.dart';
 
 /// DATA DUMMY. Semua method di sini nanti diganti dengan panggilan API Laravel
 /// lewat `lib/services/api_client.dart`. Signature method sengaja dibuat
 /// sederhana supaya controller tidak perlu diubah saat API sudah ada.
 class PusdalopService {
+  final ApiService _api = Get.find<ApiService>();
+  Future<PusdalopMasterData> getMasterData() async {
+    try {
+      final response = await _api.get('/pusdalop/master-data');
+
+      final body = Map<String, dynamic>.from(response.data);
+
+      if (body['success'] != true) {
+        throw Exception(body['message'] ?? 'Gagal mengambil master data.');
+      }
+
+      final data = Map<String, dynamic>.from(body['data']);
+
+      return PusdalopMasterData.fromJson(data);
+    } catch (e) {
+      throw Exception(_errorMessage(e));
+    }
+  }
+
+  Future<Map<String, dynamic>> createReport(
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      final response = await _api.post('/pusdalop/laporan', data: payload);
+
+      final body = Map<String, dynamic>.from(response.data);
+
+      if (body['success'] != true) {
+        throw Exception(body['message'] ?? 'Laporan gagal disimpan.');
+      }
+
+      return body;
+    } catch (e) {
+      throw Exception(_errorMessage(e));
+    }
+  }
+
+  String _errorMessage(dynamic error) {
+    // Ambil pesan validasi Laravel jika tersedia.
+    try {
+      final response = error.response;
+      if (response?.data is Map) {
+        final data = Map<String, dynamic>.from(response.data);
+
+        if (data['errors'] is Map) {
+          final errors = Map<String, dynamic>.from(data['errors']);
+
+          return errors.values
+              .map((value) {
+                if (value is List && value.isNotEmpty) {
+                  return value.first.toString();
+                }
+                return value.toString();
+              })
+              .join('\n');
+        }
+
+        if (data['message'] != null) {
+          return data['message'].toString();
+        }
+      }
+    } catch (_) {}
+
+    return error.toString().replaceFirst('Exception: ', '');
+  }
+
   // ---------------- Detail Dampak ----------------
   Future<DampakLain> getDampak(String laporanId) async {
     await Future.delayed(const Duration(milliseconds: 400));
@@ -79,8 +148,7 @@ class PusdalopService {
       ],
       umpanBalik: UmpanBalik(
         judul: 'Evakuasi 18 warga dan pemasangan tali pengaman',
-        deskripsi:
-            'Ketinggian air mulai turun. Akses kendaraan roda dua masih terbatas.',
+        deskripsi: 'Ketinggian air mulai turun. Akses kendaraan roda dua masih terbatas.',
         jumlahFoto: 3,
       ),
     );

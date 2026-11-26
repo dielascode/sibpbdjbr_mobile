@@ -3,9 +3,9 @@ import 'package:get/get.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:intl/intl.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import '../controllers/buat_laporan_controller.dart';
+import '../models/pusdalop_models.dart';
 
 class BuatLaporanScreen extends StatefulWidget {
   const BuatLaporanScreen({super.key});
@@ -15,12 +15,29 @@ class BuatLaporanScreen extends StatefulWidget {
 }
 
 class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
-  final controller = Get.put(BuatLaporanController());
+  late final BuatLaporanController controller;
   final formKey = GlobalKey<FormState>();
 
   static const Color navy = Color(0xFF12385F);
   static const Color orange = Color(0xFFFF6B00);
   static const Color background = Color(0xFFF4F7FB);
+
+  @override
+  void initState() {
+    super.initState();
+
+    controller = Get.isRegistered<BuatLaporanController>()
+        ? Get.find<BuatLaporanController>()
+        : Get.put(BuatLaporanController());
+  }
+
+  @override
+  void dispose() {
+    if (Get.isRegistered<BuatLaporanController>()) {
+      Get.delete<BuatLaporanController>();
+    }
+    super.dispose();
+  }
 
   Widget _sectionLabel(String title) {
     return Padding(
@@ -61,37 +78,43 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
     );
   }
 
-  Widget _dropdownField({
+  Widget _masterDropdown({
     required String hint,
-    required List<String> items,
-    required RxnString selectedValue,
+    required List<PusdalopMasterItem> items,
+    required int? selectedId,
+    required ValueChanged<int?> onChanged,
     IconData? icon,
+    bool enabled = true,
   }) {
-    return Obx(
-      () => DropdownButtonFormField<String>(
-        value: selectedValue.value,
-        isExpanded: true,
-        decoration: _inputDecoration(hint, icon: icon),
-        hint: Text(
-          hint,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF98A2B3)),
-        ),
-        items: items.map((item) {
-          return DropdownMenuItem(
-            value: item,
-            child: Text(item, style: const TextStyle(fontSize: 12)),
-          );
-        }).toList(),
-        onChanged: (value) {
-          selectedValue.value = value;
-        },
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Bagian ini wajib dipilih';
-          }
-          return null;
-        },
+    final validId = items.any((item) => item.id == selectedId)
+        ? selectedId
+        : null;
+
+    return DropdownButtonFormField<int>(
+      value: validId,
+      isExpanded: true,
+      decoration: _inputDecoration(hint, icon: icon),
+      hint: Text(
+        hint,
+        style: const TextStyle(fontSize: 12, color: Color(0xFF98A2B3)),
       ),
+      items: items.map((item) {
+        return DropdownMenuItem<int>(
+          value: item.id,
+          child: Text(
+            item.name,
+            style: const TextStyle(fontSize: 12),
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }).toList(),
+      onChanged: enabled ? onChanged : null,
+      validator: (value) {
+        if (value == null) {
+          return 'Bagian ini wajib dipilih';
+        }
+        return null;
+      },
     );
   }
 
@@ -181,10 +204,7 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
             ),
           ],
         ),
-
         const SizedBox(height: 5),
-
-        // Peta dan koordinat
         Obx(() {
           final location = controller.selectedLocation.value;
 
@@ -234,9 +254,7 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 10),
-
               Text(
                 'Latitude: ${location.latitude.toStringAsFixed(6)}',
                 style: const TextStyle(fontSize: 12),
@@ -245,9 +263,7 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
                 'Longitude: ${location.longitude.toStringAsFixed(6)}',
                 style: const TextStyle(fontSize: 12),
               ),
-
               const SizedBox(height: 5),
-
               const Text(
                 'Ketuk peta untuk menentukan titik lokasi kejadian.',
                 style: TextStyle(fontSize: 10, color: Color(0xFF718096)),
@@ -259,12 +275,158 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
     );
   }
 
-  @override
-  void dispose() {
-    if (Get.isRegistered<BuatLaporanController>()) {
-      Get.delete<BuatLaporanController>();
-    }
-    super.dispose();
+  Widget _buildForm() {
+    return Obx(() {
+      if (controller.isLoadingMaster.value) {
+        return const Padding(
+          padding: EdgeInsets.all(35),
+          child: Center(child: CircularProgressIndicator(color: navy)),
+        );
+      }
+
+      final master = controller.masterData.value;
+
+      if (master == null) {
+        return Column(
+          children: [
+            const Text(
+              'Master data belum berhasil dimuat.',
+              style: TextStyle(fontSize: 12, color: Colors.red),
+            ),
+            TextButton.icon(
+              onPressed: controller.loadMasterData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+            ),
+          ],
+        );
+      }
+
+      return Form(
+        key: formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionLabel('Tanggal & waktu kejadian'),
+            _dateTimeField(),
+
+            _sectionLabel('Jenis Kejadian'),
+            _masterDropdown(
+              hint: 'Pilih jenis kejadian',
+              items: controller.events,
+              selectedId: controller.selectedEventId.value,
+              onChanged: controller.selectEvent,
+              icon: Icons.warning_amber_rounded,
+            ),
+
+            _sectionLabel('Jenis bencana'),
+            _masterDropdown(
+              hint: controller.selectedEventId.value == null
+                  ? 'Pilih jenis kejadian dahulu'
+                  : 'Pilih jenis bencana',
+              items: controller.incidents,
+              selectedId: controller.selectedIncidentId.value,
+              onChanged: controller.selectIncident,
+              icon: Icons.landscape_outlined,
+              enabled: controller.selectedEventId.value != null,
+            ),
+
+            _sectionLabel('Jenis bencana per titik'),
+            _masterDropdown(
+              hint: controller.selectedIncidentId.value == null
+                  ? 'Pilih jenis bencana dahulu'
+                  : 'Pilih bencana per titik',
+              items: controller.spots,
+              selectedId: controller.selectedSpotId.value,
+              onChanged: controller.selectSpot,
+              icon: Icons.place_outlined,
+              enabled: controller.selectedIncidentId.value != null,
+            ),
+
+            _sectionLabel('Lokasi / Kecamatan'),
+            _masterDropdown(
+              hint: 'Pilih kecamatan',
+              items: controller.subdistricts,
+              selectedId: controller.selectedSubdistrictId.value,
+              onChanged: controller.selectSubdistrict,
+              icon: Icons.location_on_outlined,
+            ),
+
+            _sectionLabel('Desa / Kelurahan'),
+            _masterDropdown(
+              hint: controller.selectedSubdistrictId.value == null
+                  ? 'Pilih kecamatan dahulu'
+                  : 'Pilih desa / kelurahan',
+              items: controller.villages,
+              selectedId: controller.selectedVillageId.value,
+              onChanged: controller.selectVillage,
+              icon: Icons.map_outlined,
+              enabled: controller.selectedSubdistrictId.value != null,
+            ),
+
+            _sectionLabel('Dusun'),
+            TextFormField(
+              controller: controller.dusunController,
+              decoration: _inputDecoration(
+                'Masukkan dusun',
+                icon: Icons.home_work_outlined,
+              ),
+            ),
+
+            _sectionLabel('Kronologi singkat'),
+            TextFormField(
+              controller: controller.kronologiController,
+              minLines: 3,
+              maxLines: 5,
+              decoration: _inputDecoration('Tuliskan kronologi kejadian...'),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Kronologi wajib diisi';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 16),
+            _locationMap(),
+
+            const SizedBox(height: 20),
+
+            Obx(
+              () => ElevatedButton(
+                onPressed: controller.isSubmitting.value
+                    ? null
+                    : controller.submitReport,
+                child: controller.isSubmitting.value
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Text('Mengirim laporan...'),
+                        ],
+                      )
+                    : const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.send_outlined, size: 17),
+                          SizedBox(width: 8),
+                          Text('Kirim Laporan Kejadian'),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   @override
@@ -298,7 +460,6 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
           ],
         ),
       ),
-
       body: Column(
         children: [
           Container(
@@ -306,127 +467,11 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             color: orange,
           ),
-
           Expanded(
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _sectionLabel('Tanggal & waktu kejadian'),
-                    _dateTimeField(),
-
-                    _sectionLabel('Jenis Kejadian'),
-                    _dropdownField(
-                      hint: 'Pilih jenis kejadian',
-                      items: controller.jenisKejadianList,
-                      selectedValue: controller.jenisKejadian,
-                      icon: Icons.warning_amber_rounded,
-                    ),
-
-                    _sectionLabel('Jenis bencana'),
-                    _dropdownField(
-                      hint: 'Pilih jenis bencana',
-                      items: controller.jenisBencanaList,
-                      selectedValue: controller.jenisBencana,
-                      icon: Icons.landscape_outlined,
-                    ),
-
-                    _sectionLabel('Jenis bencana per titik'),
-                    _dropdownField(
-                      hint: 'Pilih bencana per titik',
-                      items: controller.bencanaTitikList,
-                      selectedValue: controller.bencanaPerTitik,
-                      icon: Icons.place_outlined,
-                    ),
-
-                    _sectionLabel('Lokasi / Kecamatan'),
-                    TextFormField(
-                      controller: controller.kecamatanController,
-                      decoration: _inputDecoration(
-                        'Masukkan kecamatan',
-                        icon: Icons.location_on_outlined,
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Kecamatan wajib diisi'
-                          : null,
-                    ),
-
-                    _sectionLabel('Desa / Kelurahan'),
-                    TextFormField(
-                      controller: controller.desaController,
-                      decoration: _inputDecoration(
-                        'Masukkan desa / kelurahan',
-                        icon: Icons.map_outlined,
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Desa wajib diisi'
-                          : null,
-                    ),
-
-                    _sectionLabel('Dusun'),
-                    TextFormField(
-                      controller: controller.dusunController,
-                      decoration: _inputDecoration(
-                        'Masukkan dusun',
-                        icon: Icons.home_work_outlined,
-                      ),
-                    ),
-
-                    _sectionLabel('Kronologi singkat'),
-                    TextFormField(
-                      controller: controller.kronologiController,
-                      minLines: 3,
-                      maxLines: 5,
-                      decoration: _inputDecoration(
-                        'Tuliskan kronologi kejadian...',
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Kronologi wajib diisi'
-                          : null,
-                    ),
-
-                    const SizedBox(height: 16),
-                    _locationMap(),
-
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          if (formKey.currentState!.validate()) {
-                            controller.submitReport();
-                          }
-                        },
-                        icon: const Icon(Icons.send_outlined, size: 17),
-                        label: const Text(
-                          'Kirim Laporan Kejadian',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: orange,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              physics: const BouncingScrollPhysics(),
+              child: _buildForm(),
             ),
           ),
         ],
