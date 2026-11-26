@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 
-
 class ActivityProgramSelectorScreen extends StatelessWidget {
   const ActivityProgramSelectorScreen({
     super.key,
@@ -145,11 +144,7 @@ class ActivityProgramSelectorScreen extends StatelessWidget {
             const Text(
               'Data master program dikelola melalui website. Melalui aplikasi mobile ini, petugas mencatat aktivitas operasional pada program yang dipilih.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _muted,
-                fontSize: 11,
-                height: 1.5,
-              ),
+              style: TextStyle(color: _muted, fontSize: 11, height: 1.5),
             ),
           ],
         ),

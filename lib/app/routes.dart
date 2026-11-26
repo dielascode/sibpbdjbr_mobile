@@ -35,6 +35,7 @@ import '../features/trc/screens/trc_task_screens.dart';
 import '../features/trc/screens/trc_report_screens.dart';
 import '../features/trc/screens/trc_history_screens.dart';
 import '../features/trc/screens/trc_profile_screens.dart';
+import '../features/prabencana/bindings/prabencana_binding.dart';
 
 abstract class AppRoutes {
   static const root = '/';
@@ -79,43 +80,24 @@ abstract class AppRoutes {
   static const trcNotifications = TrcRoutes.notifications;
   static const trcAccount = TrcRoutes.account;
   static const trcAccountSub = TrcRoutes.accountSub;
-
 }
 
 class AppPages {
   static final pages = <GetPage>[
-    GetPage(
-      name: AppRoutes.root,
-      page: () => const MainScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.home,
-      page: () => const MainScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.aplikasi,
-      page: () => const AplikasiScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.berita,
-      page: () => const BeritaScreen(),
-    ),
+    GetPage(name: AppRoutes.root, page: () => const MainScreen()),
+    GetPage(name: AppRoutes.home, page: () => const MainScreen()),
+    GetPage(name: AppRoutes.aplikasi, page: () => const AplikasiScreen()),
+    GetPage(name: AppRoutes.berita, page: () => const BeritaScreen()),
     GetPage(
       name: AppRoutes.beritaDetail,
       page: () => const BeritaDetailScreen(),
     ),
-    GetPage(
-      name: AppRoutes.profil,
-      page: () => const ProfilScreen(),
-    ),
+    GetPage(name: AppRoutes.profil, page: () => const ProfilScreen()),
     GetPage(
       name: AppRoutes.profilDetail,
       page: () => const ProfilDetailScreen(),
     ),
-    GetPage(
-      name: AppRoutes.notifikasi,
-      page: () => const NotifikasiScreen(),
-    ),
+    GetPage(name: AppRoutes.notifikasi, page: () => const NotifikasiScreen()),
     GetPage(
       name: AppRoutes.pusdalopLogin,
       page: () => const PusdalopLoginScreen(),
@@ -128,11 +110,8 @@ class AppPages {
       name: AppRoutes.pusdalopDashboard,
       page: () => const PusdalopsDashboardScreen(),
     ),
+    GetPage(name: AppRoutes.buatLaporan, page: () => const BuatLaporanScreen()),
     GetPage(
-      name: AppRoutes.buatLaporan,
-      page: () => const BuatLaporanScreen(),
-    ),
-   GetPage(
       name: AppRoutes.prabencanaLogin,
       page: () => const PrabencanaLoginScreen(),
     ),
@@ -208,22 +187,114 @@ class AppPages {
       name: AppRoutes.pusdalopDokumentasi,
       page: () => const DokumentasiScreen(),
     ),
-    
+
+    GetPage(
+      name: AppRoutes.prabencanaLogin,
+      page: () => const PrabencanaLoginScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaDashboard,
+      page: () => const PrabencanaDashboardScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaPortal,
+      page: () => const PrabencanaPortalScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaDetail,
+      binding: PrabencanaBinding(),
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaDetailScreen(
+          program: map['program']?.toString() ?? 'DESTANA',
+          id: int.tryParse('${map['id'] ?? -1}') ?? -1,
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaForm,
+      binding: PrabencanaBinding(),
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaFormScreen(
+          program: map['program']?.toString() ?? 'DESTANA',
+          refId: int.tryParse('${map['refId']}'),
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaAgenda,
+      page: () => const PrabencanaAgendaScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaHistory,
+      page: () => const PrabencanaHistoryScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaActivity,
+      binding: PrabencanaBinding(),
+      page: () {
+        final args = Get.arguments;
+        final map = args is Map ? args : <String, dynamic>{};
+        return PrabencanaActivityDetailScreen(
+          id: int.tryParse('${map['id'] ?? -1}') ?? -1,
+        );
+      },
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaNotifications,
+      page: () => const PrabencanaNotificationsScreen(),
+      binding: PrabencanaBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.prabencanaAccount,
+      page: () => const PrabencanaAccountScreen(),
+      binding: PrabencanaBinding(),
+    ),
+
     GetPage(name: AppRoutes.trcLogin, page: () => const TrcLoginScreen()),
-    GetPage(name: AppRoutes.trcDashboard, page: () => const TrcDashboardScreen()),
+    GetPage(
+      name: AppRoutes.trcDashboard,
+      page: () => const TrcDashboardScreen(),
+    ),
     GetPage(name: AppRoutes.trcDetail, page: () => const TrcDetailScreen()),
-    GetPage(name: AppRoutes.trcCoordinates, page: () => const TrcCoordinatesScreen()),
+    GetPage(
+      name: AppRoutes.trcCoordinates,
+      page: () => const TrcCoordinatesScreen(),
+    ),
     GetPage(name: AppRoutes.trcImpact, page: () => const TrcImpactScreen()),
-    GetPage(name: AppRoutes.trcInitialCondition, page: () => const TrcInitialConditionScreen()),
+    GetPage(
+      name: AppRoutes.trcInitialCondition,
+      page: () => const TrcInitialConditionScreen(),
+    ),
     GetPage(name: AppRoutes.trcNeeds, page: () => const TrcNeedsScreen()),
     GetPage(name: AppRoutes.trcActive, page: () => const TrcActiveTaskScreen()),
     GetPage(name: AppRoutes.trcUpdate, page: () => const TrcUpdateScreen()),
     GetPage(name: AppRoutes.trcRequest, page: () => const TrcRequestScreen()),
-    GetPage(name: AppRoutes.trcFinalReport, page: () => const TrcFinalReportScreen()),
+    GetPage(
+      name: AppRoutes.trcFinalReport,
+      page: () => const TrcFinalReportScreen(),
+    ),
     GetPage(name: AppRoutes.trcHistory, page: () => const TrcHistoryScreen()),
-    GetPage(name: AppRoutes.trcHistoryDetail, page: () => const TrcHistoryDetailScreen()),
-    GetPage(name: AppRoutes.trcNotifications, page: () => const TrcNotificationsScreen()),
+    GetPage(
+      name: AppRoutes.trcHistoryDetail,
+      page: () => const TrcHistoryDetailScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.trcNotifications,
+      page: () => const TrcNotificationsScreen(),
+    ),
     GetPage(name: AppRoutes.trcAccount, page: () => const TrcAccountScreen()),
-    GetPage(name: AppRoutes.trcAccountSub, page: () => const TrcAccountSubScreen()),
+    GetPage(
+      name: AppRoutes.trcAccountSub,
+      page: () => const TrcAccountSubScreen(),
+    ),
   ];
 }
