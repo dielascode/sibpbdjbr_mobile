@@ -7,19 +7,39 @@ import '../../widgets/dampak_rumah/dampak_penduduk_card.dart';
 import '../../widgets/dampak_rumah/penduduk_tally_dial_sheet.dart';
 
 class DampakPendudukScreen extends StatefulWidget {
-  const DampakPendudukScreen({super.key});
+  /// ID angka laporan dari database Laravel, mis. '1'
+  final String laporanId;
+
+  const DampakPendudukScreen({super.key, required this.laporanId});
 
   @override
   State<DampakPendudukScreen> createState() => _DampakPendudukScreenState();
 }
 
 class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
-  final DampakPendudukController _controller = DampakPendudukController();
+  late final DampakPendudukController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = DampakPendudukController(laporanId: widget.laporanId)
+      ..load(); // ambil data dari Laravel saat halaman dibuka
+  }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  // Simpan ke API, lalu tampilkan pesan kalau gagal
+  Future<void> _simpan(Future<bool> Function() aksi) async {
+    final ok = await aksi();
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_controller.error ?? 'Gagal menyimpan')),
+      );
+    }
   }
 
   void _openPendudukDialSheet({int initialFieldIndex = 0}) {
@@ -83,7 +103,8 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
             value: p.ibuHamil,
           ),
         ],
-        onSave: _controller.updateDampakPenduduk,
+        onSave: (values) =>
+            _simpan(() => _controller.updateDampakPenduduk(values)),
       ),
     );
   }
@@ -99,22 +120,72 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
         initialFieldIndex: initialFieldIndex,
         fields: [
           PendudukDialField(
-            key: 'rusak_ringan',
-            label: 'Rusak ringan',
-            value: k.rusakRingan,
+            key: 'luka',
+            label: 'Luka-luka',
+            value: k.luka,
           ),
           PendudukDialField(
-            key: 'rusak_sedang',
-            label: 'Rusak sedang',
-            value: k.rusakSedang,
+            key: 'meninggal',
+            label: 'Meninggal',
+            value: k.meninggal,
           ),
           PendudukDialField(
-            key: 'rusak_berat',
-            label: 'Rusak berat',
-            value: k.rusakBerat,
+            key: 'hilang',
+            label: 'Hilang',
+            value: k.hilang,
           ),
         ],
-        onSave: _controller.updateDampakKorban,
+        onSave: (values) =>
+            _simpan(() => _controller.updateDampakKorban(values)),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    // 1. Sedang memuat
+    if (_controller.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // 2. Gagal memuat (hanya tampil kalau load gagal, bukan saat simpan gagal)
+    if (_controller.error != null && _controller.loadFailed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_controller.error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _controller.load,
+                child: const Text('Coba lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // 3. Data siap
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      child: Column(
+        children: [
+          DampakPendudukCard(
+            data: _controller.dampakPenduduk,
+            onEditTap: () => _openPendudukDialSheet(initialFieldIndex: 0),
+            onFieldTap: (index) =>
+                _openPendudukDialSheet(initialFieldIndex: index),
+          ),
+          const SizedBox(height: 16),
+          DampakKorbanCard(
+            data: _controller.dampakKorban,
+            onEditTap: () => _openKorbanDialSheet(initialFieldIndex: 0),
+            onFieldTap: (index) =>
+                _openKorbanDialSheet(initialFieldIndex: index),
+          ),
+        ],
       ),
     );
   }
@@ -133,27 +204,7 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
             responseStatus: _controller.responseStatus,
             onBack: () => Navigator.of(context).maybePop(),
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            child: Column(
-              children: [
-                DampakPendudukCard(
-                  data: _controller.dampakPenduduk,
-                  onEditTap: () =>
-                      _openPendudukDialSheet(initialFieldIndex: 0),
-                  onFieldTap: (index) =>
-                      _openPendudukDialSheet(initialFieldIndex: index),
-                ),
-                const SizedBox(height: 16),
-                DampakKorbanCard(
-                  data: _controller.dampakKorban,
-                  onEditTap: () => _openKorbanDialSheet(initialFieldIndex: 0),
-                  onFieldTap: (index) =>
-                      _openKorbanDialSheet(initialFieldIndex: index),
-                ),
-              ],
-            ),
-          ),
+          body: _buildBody(),
         );
       },
     );

@@ -76,24 +76,24 @@ class DampakKorbanCard extends StatelessWidget {
             children: [
               Expanded(
                 child: PendudukMetricBox(
-                  label: 'Rusak ringan',
-                  value: data.rusakRingan,
+                  label: 'Luka-luka',
+                  value: data.luka,
                   onTap: () => onFieldTap(0),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: PendudukMetricBox(
-                  label: 'Rusak sedang',
-                  value: data.rusakSedang,
+                  label: 'Meninggal',
+                  value: data.meninggal,
                   onTap: () => onFieldTap(1),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: PendudukMetricBox(
-                  label: 'Rusak berat',
-                  value: data.rusakBerat,
+                  label: 'Hilang',
+                  value: data.hilang,
                   onTap: () => onFieldTap(2),
                 ),
               ),

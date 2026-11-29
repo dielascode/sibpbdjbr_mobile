@@ -35,6 +35,36 @@ class DampakPendudukModel {
     required this.ibuHamil,
   });
 
+  // Dari JSON Laravel -> objek Dart
+  factory DampakPendudukModel.fromJson(Map<String, dynamic> json) {
+    return DampakPendudukModel(
+      kkTerdampak: json['affected_kk'] ?? 0,
+      kkBeresiko: json['risk_kk'] ?? 0,
+      kkMengungsi: json['evacuated_kk'] ?? 0,
+      kkTertangani: json['handled_kk'] ?? 0,
+      jiwaTerdampak: json['affected_people'] ?? 0,
+      jiwaMengungsi: json['evacuated_people'] ?? 0,
+      jiwaTertangani: json['handled_people'] ?? 0,
+      lansia: json['elderly'] ?? 0,
+      balita: json['toddler'] ?? 0,
+      ibuHamil: json['pregnant'] ?? 0,
+    );
+  }
+
+  // Dari objek Dart -> JSON untuk dikirim ke Laravel
+  Map<String, dynamic> toJson() => {
+        'affected_kk': kkTerdampak,
+        'risk_kk': kkBeresiko,
+        'evacuated_kk': kkMengungsi,
+        'handled_kk': kkTertangani,
+        'affected_people': jiwaTerdampak,
+        'evacuated_people': jiwaMengungsi,
+        'handled_people': jiwaTertangani,
+        'elderly': lansia,
+        'toddler': balita,
+        'pregnant': ibuHamil,
+      };
+
   DampakPendudukModel copyWith({
     int? kkTerdampak,
     int? kkBeresiko,
@@ -63,25 +93,39 @@ class DampakPendudukModel {
 }
 
 class DampakKorbanModel {
-  final int rusakRingan;
-  final int rusakSedang;
-  final int rusakBerat;
+  final int luka;
+  final int meninggal;
+  final int hilang;
 
   const DampakKorbanModel({
-    required this.rusakRingan,
-    required this.rusakSedang,
-    required this.rusakBerat,
+    required this.luka,
+    required this.meninggal,
+    required this.hilang,
   });
 
+  factory DampakKorbanModel.fromJson(Map<String, dynamic> json) {
+    return DampakKorbanModel(
+      luka: json['wound'] ?? 0,
+      meninggal: json['died'] ?? 0,
+      hilang: json['missing'] ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'wound': luka,
+        'died': meninggal,
+        'missing': hilang,
+      };
+
   DampakKorbanModel copyWith({
-    int? rusakRingan,
-    int? rusakSedang,
-    int? rusakBerat,
+    int? luka,
+    int? meninggal,
+    int? hilang,
   }) {
     return DampakKorbanModel(
-      rusakRingan: rusakRingan ?? this.rusakRingan,
-      rusakSedang: rusakSedang ?? this.rusakSedang,
-      rusakBerat: rusakBerat ?? this.rusakBerat,
+      luka: luka ?? this.luka,
+      meninggal: meninggal ?? this.meninggal,
+      hilang: hilang ?? this.hilang,
     );
   }
 }

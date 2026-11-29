@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:get/get.dart';
 import '../../../core/services/api_service.dart';
+
+import 'package:sibpbdjbr_mobile/core/api_client.dart';
 import '../models/pusdalop_models.dart';
 
-import 'package:get/get.dart';
 
 /// DATA DUMMY. Semua method di sini nanti diganti dengan panggilan API Laravel
 /// lewat `lib/services/api_client.dart`. Signature method sengaja dibuat
@@ -110,6 +112,18 @@ class PusdalopService {
     // TODO: upload multipart ke Laravel
     await Future.delayed(const Duration(milliseconds: 600));
   }
+
+   // ---------------- Detail Laporan (dipakai halaman Detail Dampak) ----------------
+  Future<Map<String, dynamic>> getDetailLaporan(String laporanId) async {
+    final res = await ApiClient.get('/pusdalop/laporan/$laporanId');
+    return res['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> saveDampakPenduduk(String laporanId, Map<String, dynamic> body) =>
+      ApiClient.put('/pusdalop/laporan/$laporanId/dampak-penduduk', body);
+
+  Future<void> saveKorban(String laporanId, Map<String, dynamic> body) =>
+      ApiClient.put('/pusdalop/laporan/$laporanId/korban', body);
 
   // ---------------- Riwayat Penanganan ----------------
   Future<RiwayatPenanganan> getRiwayat(String laporanId) async {
