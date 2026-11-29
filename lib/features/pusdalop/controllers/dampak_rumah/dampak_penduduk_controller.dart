@@ -1,36 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:sibpbdjbr_mobile/features/pusdalop/services/pusdalop_service.dart';
 
 import '../../models/dampak_rumah/dampak_penduduk_model.dart';
 
 class DampakPendudukController extends ChangeNotifier {
+  /// ID angka dari database Laravel (dipakai untuk URL API), mis. '1'
+  final String laporanId;
+
+  DampakPendudukController({required this.laporanId});
+
+  final _service = PusdalopService();
+
+  // Tampilan header (belum ada di API, sementara tetap)
   final String reportId = '#TRC-2026-0941';
   final String urgencyLabel = 'Darurat';
   final String responseStatus = 'Respon\nAktif';
 
+    // Status halaman
+  bool isLoading = true;
+  String? error;
+  bool loadFailed = false;
+
   DampakPendudukModel _dampakPenduduk = const DampakPendudukModel(
-    kkTerdampak: 1,
-    kkBeresiko: 2,
-    kkMengungsi: 1,
-    kkTertangani: 1,
-    jiwaTerdampak: 2,
-    jiwaMengungsi: 1,
-    jiwaTertangani: 1,
-    lansia: 2,
-    balita: 1,
-    ibuHamil: 1,
+    kkTerdampak: 0,
+    kkBeresiko: 0,
+    kkMengungsi: 0,
+    kkTertangani: 0,
+    jiwaTerdampak: 0,
+    jiwaMengungsi: 0,
+    jiwaTertangani: 0,
+    lansia: 0,
+    balita: 0,
+    ibuHamil: 0,
   );
 
   DampakKorbanModel _dampakKorban = const DampakKorbanModel(
-    rusakRingan: 1,
-    rusakSedang: 2,
-    rusakBerat: 1,
+    luka: 0,
+    meninggal: 0,
+    hilang: 0,
   );
 
   DampakPendudukModel get dampakPenduduk => _dampakPenduduk;
   DampakKorbanModel get dampakKorban => _dampakKorban;
 
-  void updateDampakPenduduk(Map<String, int> values) {
-    _dampakPenduduk = _dampakPenduduk.copyWith(
+  // ---------- Ambil data dari Laravel ----------
+    Future<void> load() async {
+    isLoading = true;
+    error = null;
+    loadFailed = false;
+    notifyListeners();
+    try {
+      final data = await _service.getDetailLaporan(laporanId);
+
+      if (data['population_impacts'] != null) {
+        _dampakPenduduk =
+            DampakPendudukModel.fromJson(data['population_impacts']);
+      }
+      if (data['victims'] != null) {
+        _dampakKorban = DampakKorbanModel.fromJson(data['victims']);
+      }
+    } catch (e) {
+      error = 'Gagal memuat data: $e';
+      loadFailed = true;
+    }
+    isLoading = false;
+    notifyListeners();
+  }
+
+  // ---------- Simpan dampak penduduk ----------
+  Future<bool> updateDampakPenduduk(Map<String, int> values) async {
+    final baru = _dampakPenduduk.copyWith(
       kkTerdampak: values['kk_terdampak'],
       kkBeresiko: values['kk_beresiko'],
       kkMengungsi: values['kk_mengungsi'],
@@ -42,15 +81,38 @@ class DampakPendudukController extends ChangeNotifier {
       balita: values['balita'],
       ibuHamil: values['ibu_hamil'],
     );
-    notifyListeners();
+
+    try {
+      await _service.saveDampakPenduduk(laporanId, baru.toJson());
+      _dampakPenduduk = baru; // berubah di layar hanya kalau berhasil disimpan
+      error = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      error = 'Gagal menyimpan: $e';
+      notifyListeners();
+      return false;
+    }
   }
 
-  void updateDampakKorban(Map<String, int> values) {
-    _dampakKorban = _dampakKorban.copyWith(
-      rusakRingan: values['rusak_ringan'],
-      rusakSedang: values['rusak_sedang'],
-      rusakBerat: values['rusak_berat'],
+  // ---------- Simpan korban ----------
+  Future<bool> updateDampakKorban(Map<String, int> values) async {
+    final baru = _dampakKorban.copyWith(
+      luka: values['luka'],
+      meninggal: values['meninggal'],
+      hilang: values['hilang'],
     );
-    notifyListeners();
+
+    try {
+      await _service.saveKorban(laporanId, baru.toJson());
+      _dampakKorban = baru;
+      error = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      error = 'Gagal menyimpan: $e';
+      notifyListeners();
+      return false;
+    }
   }
 }
