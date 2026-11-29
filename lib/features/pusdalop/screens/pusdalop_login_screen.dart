@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/pusdalop_auth_controller.dart';
+import '../models/pusdalop_models.dart';
 import '../../../core/widgets/app_text_field.dart';
 import 'pusdalop_dashboard_screen.dart';
 
@@ -7,60 +10,64 @@ class PusdalopLoginScreen extends StatefulWidget {
   const PusdalopLoginScreen({super.key});
 
   @override
-  State<PusdalopLoginScreen> createState() =>
-      _PusdalopLoginScreenState();
+  State<PusdalopLoginScreen> createState() => _PusdalopLoginScreenState();
 }
 
-class _PusdalopLoginScreenState
-    extends State<PusdalopLoginScreen> {
-  final GlobalKey<FormState> _formKey =
-  GlobalKey<FormState>();
-  final TextEditingController _emailController =
-  TextEditingController();
-  final TextEditingController _passwordController =
-  TextEditingController();
-  bool _obscurePassword = true;
+class _PusdalopLoginScreenState extends State<PusdalopLoginScreen> {
+  late final PusdalopAuthController _authController;
+  @override
+  void initState() {
+    super.initState();
 
-  bool _rememberMe = false;
+    _authController = Get.put(PusdalopAuthController()); //inisiasi controller, jadi dia bakal dimasukin ke variabel _authController
+  }
 
-  bool _isLoading = false;
+  //dibawah ini ngambil data dari textediting controller
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscure = true;
+  bool _remember = true;
+  bool _loading = false;
+  String? _emailError;
+  String? _passwordError;
+  String? _loginError;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-
+    //ini berguna untuk membersikan kelebihan memory saat file ditutup. memory yang dimaksud disini adalah inputan
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
   Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    final email = _email.text.trim(); //menghapus spasi
+    final password = _password
+        .text; //mengambil password dari variabel yang private untuk jadi publik
     FocusScope.of(context).unfocus();
 
     setState(() {
-      _isLoading = true;
+      //validasi form ini berguna jika email dan password yang diisikan kosong atau tidak benar maka pesan erornya akan di tarik ke
+      _emailError =
+          email
+              .isEmpty //variabel private _emailEror
+          ? 'Email wajib diisi'
+          : (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)
+                ? 'Format email tidak valid'
+                : null);
+
+      _passwordError = password.isEmpty
+          ? 'Kata sandi wajib diisi'
+          : null; //dan variabel private _emailEror
     });
+    if (_emailError != null || _passwordError != null) { //kalau ada yang salah prosesnya berenti
+      return;
+    }
     // final response = await authService.login(
     //   email: _emailController.text.trim(),
     //   password: _passwordController.text,
     // );
-    await Future.delayed(
-      const Duration(milliseconds: 800),
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = false;
-    });
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const PusdalopsDashboardScreen(),
-      ),
-    );
+    await _authController.login(email: email, password: password); //memanggil controller, nunggu respon server disini
   }
 
   void _forgotPassword() {
@@ -81,8 +88,7 @@ class _PusdalopLoginScreenState
 
     final screenHeight = mediaQuery.size.height;
 
-    final horizontalPadding =
-    screenWidth < 360 ? 20.0 : 24.0;
+    final horizontalPadding = screenWidth < 360 ? 20.0 : 24.0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F7FB),
@@ -94,20 +100,14 @@ class _PusdalopLoginScreenState
               physics: const BouncingScrollPhysics(),
 
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                ),
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
 
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
 
                   child: Column(
                     children: [
-                      SizedBox(
-                        height: screenHeight * 0.07,
-                      ),
+                      SizedBox(height: screenHeight * 0.07),
                       _buildLogo(),
 
                       const SizedBox(height: 14),
@@ -147,8 +147,7 @@ class _PusdalopLoginScreenState
 
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF173E65)
-                .withOpacity(.18),
+            color: const Color(0xFF173E65).withOpacity(.18),
 
             blurRadius: 12,
 
@@ -158,11 +157,7 @@ class _PusdalopLoginScreenState
       ),
 
       child: const Center(
-        child: Icon(
-          Icons.cell_tower_rounded,
-          color: Colors.white,
-          size: 29,
-        ),
+        child: Icon(Icons.cell_tower_rounded, color: Colors.white, size: 29),
       ),
     );
   }
@@ -171,10 +166,7 @@ class _PusdalopLoginScreenState
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
 
           decoration: BoxDecoration(
             color: const Color(0xFFFFE5D0),
@@ -211,15 +203,11 @@ class _PusdalopLoginScreenState
   Widget _buildDescription() {
     return const Text(
       'Kelola laporan kejadian dan koordinasi\n'
-          'penanganan secara real-time.',
+      'penanganan secara real-time.',
 
       textAlign: TextAlign.center,
 
-      style: TextStyle(
-        fontSize: 9,
-        height: 1.5,
-        color: Color(0xFF7A899A),
-      ),
+      style: TextStyle(fontSize: 9, height: 1.5, color: Color(0xFF7A899A)),
     );
   }
 
@@ -239,22 +227,18 @@ class _PusdalopLoginScreenState
         ],
       ),
       child: Form(
-        key: _formKey,
         child: Column(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppTextField(
               label: 'Email',
               hintText: 'nama@jemberkab.go.id',
-              controller: _emailController,
-              prefixIcon:
-              Icons.email_outlined,
-              keyboardType:
-              TextInputType.emailAddress,
+              controller: _email,
+              error: _emailError,
+              prefixIcon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
               validator: (value) {
-                if (value == null ||
-                    value.trim().isEmpty) {
+                if (value == null || value.trim().isEmpty) {
                   return 'Email wajib diisi';
                 }
                 if (!value.contains('@')) {
@@ -267,32 +251,25 @@ class _PusdalopLoginScreenState
             AppTextField(
               label: 'Password',
               hintText: '••••••••••',
-              controller: _passwordController,
-              prefixIcon:
-              Icons.lock_outline_rounded,
-              obscureText:
-              _obscurePassword,
+              controller: _password,
+              prefixIcon: Icons.lock_outline_rounded,
+              obscureText: _obscure,
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() {
-                    _obscurePassword =
-                    !_obscurePassword;
+                    _obscure = !_obscure;
                   });
                 },
                 icon: Icon(
-                  _obscurePassword
-                      ? Icons
-                      .visibility_off_outlined
-                      : Icons
-                      .visibility_outlined,
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   size: 17,
-                  color:
-                  const Color(0xFF7E91A5),
+                  color: const Color(0xFF7E91A5),
                 ),
               ),
               validator: (value) {
-                if (value == null ||
-                    value.isEmpty) {
+                if (value == null || value.isEmpty) {
                   return 'Password wajib diisi';
                 }
                 if (value.length < 6) {
@@ -302,63 +279,54 @@ class _PusdalopLoginScreenState
               },
             ),
             const SizedBox(height: 5),
-            Row(
-              children: [
-                SizedBox(
-                  width: 25,
-                  height: 25,
-                  child: Checkbox(
-                    value: _rememberMe,
-                    onChanged: (value) {
-                      setState(() {
-                        _rememberMe =
-                            value ?? false;
-                      });
-                    },
+            // Row(
+            //   children: [
+            //     SizedBox(
+            //       width: 25,
+            //       height: 25,
+            //       child: Checkbox(
+            //         value: _rememberMe,
+            //         onChanged: (value) {
+            //           setState(() {
+            //             _rememberMe = value ?? false;
+            //           });
+            //         },
 
-                    activeColor:
-                    const Color(0xFF173E65),
+            //         activeColor: const Color(0xFF173E65),
 
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.circular(4),
-                    ),
+            //         shape: RoundedRectangleBorder(
+            //           borderRadius: BorderRadius.circular(4),
+            //         ),
 
-                    side: const BorderSide(
-                      color: Color(0xFFB9C5D1),
-                    ),
-                  ),
-                ),
+            //         side: const BorderSide(color: Color(0xFFB9C5D1)),
+            //       ),
+            //     ),
 
-                const SizedBox(width: 4),
+            //     const SizedBox(width: 4),
 
-                const Expanded(
-                  child: Text(
-                    'Ingat saya',
+            //     const Expanded(
+            //       child: Text(
+            //         'Ingat saya',
 
-                    style: TextStyle(
-                      fontSize: 8,
-                      color: Color(0xFF69788A),
-                    ),
-                  ),
-                ),
+            //         style: TextStyle(fontSize: 8, color: Color(0xFF69788A)),
+            //       ),
+            //     ),
 
-                GestureDetector(
-                  onTap: _forgotPassword,
+            //     GestureDetector(
+            //       onTap: _forgotPassword,
 
-                  child: const Text(
-                    'Lupa password?',
+            //       child: const Text(
+            //         'Lupa password?',
 
-                    style: TextStyle(
-                      fontSize: 8,
-                      fontWeight:
-                      FontWeight.w700,
-                      color: Color(0xFFFF7800),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            //         style: TextStyle(
+            //           fontSize: 8,
+            //           fontWeight: FontWeight.w700,
+            //           color: Color(0xFFFF7800),
+            //         ),
+            //       ),
+            //     ),
+            //   ],
+            // ),
 
             const SizedBox(height: 12),
 
@@ -375,78 +343,45 @@ class _PusdalopLoginScreenState
       height: 42,
 
       child: ElevatedButton(
-        onPressed:
-        _isLoading ? null : _login,
+        onPressed: _login,
 
         style: ElevatedButton.styleFrom(
-          backgroundColor:
-          const Color(0xFF12385F),
+          backgroundColor: const Color(0xFF12385F),
 
-          disabledBackgroundColor:
-          const Color(0xFF8295A9),
+          disabledBackgroundColor: const Color(0xFF8295A9),
 
           foregroundColor: Colors.white,
 
           elevation: 0,
 
-          shape: RoundedRectangleBorder(
-            borderRadius:
-            BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
 
-        child: _isLoading
-            ? const SizedBox(
-          width: 18,
-          height: 18,
+        child: 
+            const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
 
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
+                children: [
+                  Icon(Icons.login_rounded, size: 16),
 
-            valueColor:
-            AlwaysStoppedAnimation<
-                Color>(
-              Colors.white,
-            ),
-          ),
-        )
-            : const Row(
-          mainAxisAlignment:
-          MainAxisAlignment.center,
+                  SizedBox(width: 7),
 
-          children: [
-            Icon(
-              Icons.login_rounded,
-              size: 16,
-            ),
-
-            SizedBox(width: 7),
-
-            Text(
-              'Masuk',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight:
-                FontWeight.w800,
+                  Text(
+                    'Masuk',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
   Widget _buildFooter() {
     return Row(
-      mainAxisAlignment:
-      MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.center,
 
       children: [
-        const Icon(
-          Icons.shield_outlined,
-          size: 11,
-          color: Color(0xFF9AA7B6),
-        ),
+        const Icon(Icons.shield_outlined, size: 11, color: Color(0xFF9AA7B6)),
 
         const SizedBox(width: 4),
 
@@ -455,10 +390,7 @@ class _PusdalopLoginScreenState
 
           textAlign: TextAlign.center,
 
-          style: TextStyle(
-            fontSize: 7,
-            color: Colors.grey.shade500,
-          ),
+          style: TextStyle(fontSize: 7, color: Colors.grey.shade500),
         ),
       ],
     );

@@ -8,7 +8,7 @@ class AppTextField extends StatelessWidget {
 
   final IconData? prefixIcon;
   final Widget? suffixIcon;
-
+  final String? error;
   final bool obscureText;
 
   final TextInputType? keyboardType;
@@ -25,6 +25,7 @@ class AppTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType,
     this.validator,
+    this.error,
   });
 
   @override
