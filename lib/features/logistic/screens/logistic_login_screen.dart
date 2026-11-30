@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_text_field.dart';
 import '../controllers/logistic_auth_controller.dart';
-import '../models/logistic_models.dart';
-import '../widgets/logistic_widgets.dart';
-import 'logistic_home_screen.dart';
+
 
 class LogisticLoginScreen extends StatefulWidget {
   const LogisticLoginScreen({super.key});
@@ -14,293 +13,371 @@ class LogisticLoginScreen extends StatefulWidget {
 }
 
 class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
   late final LogisticAuthController _authController;
+
+  bool _obscurePassword = true;
+  bool _rememberMe = false;
 
   @override
   void initState() {
     super.initState();
-
-    _authController = Get.put(LogisticAuthController()); //inisiasi controller, jadi dia bakal dimasukin ke variabel _authController
+    _authController = Get.isRegistered<LogisticAuthController>()
+        ? Get.find<LogisticAuthController>()
+        : Get.put<LogisticAuthController>(LogisticAuthController());
   }
 
-  //dibawah ini ngambil data dari textediting controller
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _obscure = true;
-  bool _remember = true;
-  bool _loading = false;
-  String? _emailError;
-  String? _passwordError;
-  String? _loginError;
-
   @override
-  void dispose() { //ini berguna untuk membersikan kelebihan memory saat file ditutup. memory yang dimaksud disini adalah inputan
-    _email.dispose();
-    _password.dispose();
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  //method private karna diawali dengan _, mewakili hasil yang belum ada dan akan ada di masa depan. butuh wakatu dulu karna pakai void jadi tidak mengembalikan nilai ke pemanggul
-  Future<void> _login() async { //dia dipakai agar saat mengirimkan request aplikasi tdak macet karna harus menunggu balasan server
-    final email = _email.text.trim(); //menghapus spasi 
-    final password = _password.text; //mengambil password dari variabel yang private untuk jadi publik
+  Future<void> _login() async {
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
 
-    setState(() { //validasi form ini berguna jika email dan password yang diisikan kosong atau tidak benar maka pesan erornya akan di tarik ke 
-      _emailError = email.isEmpty //variabel private _emailEror
-          ? 'Email wajib diisi'
-          : (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)
-                ? 'Format email tidak valid'
-                : null);
+    FocusScope.of(context).unfocus();
 
-      _passwordError = password.isEmpty ? 'Kata sandi wajib diisi' : null; //dan variabel private _emailEror
-    });
+    await _authController.login(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+  }
 
-    if (_emailError != null || _passwordError != null) { //kalau ada yang salah prosesnya berenti
-      return;
-    }
-
-    FocusScope.of(context).unfocus(); //nutup kibod
-
-    await _authController.login(email: email, password: password); //memanggil controller, nunggu respon server disini
+  void _forgotPassword() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Fitur lupa password akan tersedia setelah layanan reset akun diaktifkan.',
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: logisticNavy,
-    body: SafeArea(
-      child: Stack(
-        children: <Widget>[
-          Positioned(
-            right: -100,
-            top: -80,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withOpacity(.05),
-                  width: 28,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -70,
-            top: 300,
-            child: Container(
-              width: 190,
-              height: 190,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: logisticOrange.withOpacity(.12),
-                  width: 22,
-                ),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 34, 24, 28),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight:
-                    MediaQuery.sizeOf(context).height -
-                    MediaQuery.paddingOf(context).vertical -
-                    62,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(.10),
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(color: Colors.white.withOpacity(.15)),
-                    ),
-                    child: const Icon(
-                      Icons.inventory_2_rounded,
-                      color: logisticOrange,
-                      size: 31,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: logisticOrange.withOpacity(.15),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: const Text(
-                      'BPBD KABUPATEN JEMBER',
-                      style: TextStyle(
-                        color: logisticOrange,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .8,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 13),
-                  const Text(
-                    'Masuk\nLOGISTIK',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 34,
-                      height: 1.04,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.5,
-                    ),
-                  ),
-                  const SizedBox(height: 11),
-                  const Text(
-                    'Pencatatan penerimaan dan pengeluaran barang bantuan, stok per gudang, serta laporan bulanan.',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      height: 1.55,
-                    ),
-                  ),
-                  const SizedBox(height: 25),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: Colors.black.withOpacity(.15),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text(
-                          'Masuk ke akun petugas',
-                          style: TextStyle(
-                            color: logisticNavy,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Gunakan akun yang diberikan oleh administrator.',
-                          style: TextStyle(
-                            color: logisticMute,
-                            fontSize: 11,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 19),
-                        LogisticTextField(
-                          label: 'Email',
-                          controller: _email,
-                          hint: 'nama@jemberkab.go.id',
-                          error: _emailError,
-                          keyboardType: TextInputType.emailAddress,
-                          requiredField: true,
-                        ),
-                        const SizedBox(height: 15),
-                        LogisticTextField(
-                          label: 'Kata sandi',
-                          controller: _password,
-                          hint: 'Masukkan kata sandi',
-                          error: _passwordError,
-                          requiredField: true,
-                          obscureText: _obscure,
-                          suffix: IconButton(
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              color: logisticMute,
-                              size: 19,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          value: _remember,
-                          onChanged: (v) =>
-                              setState(() => _remember = v ?? false),
-                          activeColor: logisticNavy,
-                          title: const Text(
-                            'Ingat saya di perangkat ini',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: logisticMute,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Obx(() {
-                          if (_authController.errorMessage.value.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+    final screenHeight = mediaQuery.size.height;
+    final horizontalPadding = screenWidth < 360 ? 20.0 : 24.0;
 
-                          return Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(top: 3),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: logisticBad50,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              _authController.errorMessage.value,
-                              style: const TextStyle(
-                                color: logisticBad,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 11),
-                        Obx(
-                          () => LogisticPrimaryButton(
-                            label: 'Masuk ke Logistik',
-                            onPressed: _login,
-                            icon: Icons.login_rounded,
-                            busy: _authController.isLoading.value,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    ),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F7FB),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  child: Column(
+                    children: <Widget>[
+                      SizedBox(height: screenHeight * 0.07),
+                      _buildLogo(),
+                      const SizedBox(height: 14),
+                      _buildTitle(),
+                      const SizedBox(height: 6),
+                      _buildDescription(),
+                      const SizedBox(height: 22),
+                      _buildLoginCard(),
+                      const SizedBox(height: 22),
+                      _buildFooter(),
+                    ],
                   ),
-                  const SizedBox(height: 22),
-                  const Center(
-                    child: Text(
-                      'Sistem Informasi BPBD Kabupaten Jember',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white60,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogo() {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: const Color(0xFF173E65),
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: const Color(0xFF173E65).withOpacity(.18),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-    ),
-  );
+      child: const Center(
+        child: Icon(
+          Icons.inventory_2_rounded,
+          color: Colors.white,
+          size: 29,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle() {
+    return Column(
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFE5D0),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: const Text(
+            'BPBD KABUPATEN JEMBER',
+            style: TextStyle(
+              fontSize: 7,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFE66E12),
+              letterSpacing: .5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Masuk Admin Logistik',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF173E65),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDescription() {
+    return const Text(
+      'Kelola stok gudang, penerimaan dan pengeluaran\n'
+      'barang bantuan secara terintegrasi.',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 9,
+        height: 1.5,
+        color: Color(0xFF7A899A),
+      ),
+    );
+  }
+
+  Widget _buildLoginCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withOpacity(.08),
+            blurRadius: 20,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AppTextField(
+              label: 'Email',
+              hintText: 'nama@jemberkab.go.id',
+              controller: _emailController,
+              prefixIcon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              validator: (value) {
+                final email = value?.trim() ?? '';
+                if (email.isEmpty) return 'Email wajib diisi';
+                if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) {
+                  return 'Format email tidak valid';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            AppTextField(
+              label: 'Password',
+              hintText: 'Masukkan kata sandi',
+              controller: _passwordController,
+              prefixIcon: Icons.lock_outline_rounded,
+              obscureText: _obscurePassword,
+              suffixIcon: IconButton(
+                onPressed: () {
+                  setState(() {
+                    _obscurePassword = !_obscurePassword;
+                  });
+                },
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 17,
+                  color: const Color(0xFF7E91A5),
+                ),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Password wajib diisi';
+                }
+                if (value.length < 6) {
+                  return 'Password minimal 6 karakter';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 25,
+                  height: 25,
+                  child: Checkbox(
+                    value: _rememberMe,
+                    onChanged: (value) {
+                      setState(() {
+                        _rememberMe = value ?? false;
+                      });
+                    },
+                    activeColor: const Color(0xFF173E65),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    side: const BorderSide(color: Color(0xFFB9C5D1)),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Expanded(
+                  child: Text(
+                    'Ingat saya',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Color(0xFF69788A),
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _forgotPassword,
+                  child: const Text(
+                    'Lupa password?',
+                    style: TextStyle(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFFF7800),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Obx(() {
+              final message = _authController.errorMessage.value;
+              if (message.isEmpty) return const SizedBox.shrink();
+
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDEBEC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFF2C7CB)),
+                ),
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    height: 1.4,
+                    color: Color(0xFFB8202A),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 12),
+            _buildLoginButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginButton() {
+    return Obx(() {
+      final isLoading = _authController.isLoading.value;
+      return SizedBox(
+        width: double.infinity,
+        height: 42,
+        child: ElevatedButton(
+          onPressed: isLoading ? null : _login,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF12385F),
+            disabledBackgroundColor: const Color(0xFF8295A9),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Icon(Icons.login_rounded, size: 16),
+                    SizedBox(width: 7),
+                    Text(
+                      'Masuk',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildFooter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        const Icon(
+          Icons.shield_outlined,
+          size: 11,
+          color: Color(0xFF9AA7B6),
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            'Akses khusus petugas terotorisasi BPBD Kabupaten Jember',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 7,
+              color: Colors.grey.shade500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
