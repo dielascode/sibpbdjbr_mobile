@@ -1,194 +1,182 @@
-import 'dart:math';
-
+import 'package:dio/dio.dart';
 import 'package:get/get.dart';
+
 import '../../../core/services/api_service.dart';
 import '../models/pusdalop_models.dart';
 
-
 class PusdalopService {
   final ApiService _api = Get.find<ApiService>();
-  Future<PusdalopMasterData> getMasterData() async {
-    try {
-      final response = await _api.get('/pusdalop/master-data');
 
-      final body = Map<String, dynamic>.from(response.data);
+  // ============================================================
+  // HELPER
+  // ============================================================
 
-      if (body['success'] != true) {
-        throw Exception(body['message'] ?? 'Gagal mengambil master data.');
+  dynamic _unwrap(dynamic response) {
+    if (response is Map && response.containsKey('data')) {
+      return response['data'];
+    }
+    return response;
+  }
+
+  String _errorMessage(DioException e) {
+    final data = e.response?.data;
+
+    if (data is Map) {
+      if (data['message'] != null) {
+        return data['message'].toString();
       }
 
-      final data = Map<String, dynamic>.from(body['data']);
+      if (data['errors'] != null) {
+        return data['errors'].toString();
+      }
+    }
+
+    return e.message ?? 'Terjadi kesalahan pada server.';
+  }
+
+  // ============================================================
+  // MASTER DATA
+  // ============================================================
+
+  Future<PusdalopMasterData> getMasterData() async {
+    try {
+      final response = await _api.dio.get('/pusdalop/master-data');
+
+      final data = _unwrap(response.data);
+
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Format master data tidak valid.');
+      }
 
       return PusdalopMasterData.fromJson(data);
-    } catch (e) {
+    } on DioException catch (e) {
       throw Exception(_errorMessage(e));
     }
   }
+
+  // ============================================================
+  // BUAT LAPORAN
+  // ============================================================
 
   Future<Map<String, dynamic>> createReport(
     Map<String, dynamic> payload,
   ) async {
     try {
-      final response = await _api.post('/pusdalop/laporan', data: payload);
+      final response = await _api.dio.post('/pusdalop/laporan', data: payload);
 
-      final body = Map<String, dynamic>.from(response.data);
+      final data = _unwrap(response.data);
 
-      if (body['success'] != true) {
-        throw Exception(body['message'] ?? 'Laporan gagal disimpan.');
+      if (data is Map) {
+        return Map<String, dynamic>.from(data);
       }
 
-      return body;
-    } catch (e) {
+      return {};
+    } on DioException catch (e) {
       throw Exception(_errorMessage(e));
     }
   }
 
-  String _errorMessage(dynamic error) {
-    // Ambil pesan validasi Laravel jika tersedia.
-    try {
-      final response = error.response;
-      if (response?.data is Map) {
-        final data = Map<String, dynamic>.from(response.data);
+  // ============================================================
+  // DETAIL LAPORAN
+  // ============================================================
 
-        if (data['errors'] is Map) {
-          final errors = Map<String, dynamic>.from(data['errors']);
-
-          return errors.values
-              .map((value) {
-                if (value is List && value.isNotEmpty) {
-                  return value.first.toString();
-                }
-                return value.toString();
-              })
-              .join('\n');
-        }
-
-        if (data['message'] != null) {
-          return data['message'].toString();
-        }
-      }
-    } catch (_) {}
-
-    return error.toString().replaceFirst('Exception: ', '');
-  }
-
-  // ---------------- Detail Dampak ----------------
-  Future<DampakLain> getDampak(String laporanId) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return const DampakLain(
-      nama: 'Jalan',
-      rusakRingan: 1,
-      rusakSedang: 2,
-      rusakBerat: 1,
-      jumlah: 1,
-      luas: '2',
-      keterangan:
-          'Hujan deras selama 4 jam berturut-turut mengakibatkan tanggul sungai '
-          'Kalijompo meluap setinggi 70 cm. 15 rumah warga tergenang dan '
-          'membutuhkan perahu karet evakuasi lansia.',
-    );
-  }
-
-  Future<void> simpanDampak(String laporanId, DampakLain data) async {
-    // TODO: POST/PUT ke Laravel
-    await Future.delayed(const Duration(milliseconds: 600));
-  }
-
-  // ---------------- Dokumentasi ----------------
-  Future<List<FotoLapangan>> getFoto(String laporanId) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return const [
-      FotoLapangan(id: '1', waktu: '08:14 WIB'),
-      FotoLapangan(id: '2', waktu: '08:15 WIB'),
-    ];
-  }
-
-  Future<void> simpanFoto(String laporanId, List<FotoLapangan> foto) async {
-    // TODO: upload multipart ke Laravel
-    await Future.delayed(const Duration(milliseconds: 600));
-  }
-
-  // ---------------- Detail Laporan (dipakai halaman Detail Dampak) ----------------
   Future<Map<String, dynamic>> getDetailLaporan(String laporanId) async {
     try {
-      final res = await _api.get('/pusdalop/laporan/$laporanId');
-      final body = Map<String, dynamic>.from(res.data);
+      final response = await _api.dio.get('/pusdalop/laporan/$laporanId');
 
-      if (body['success'] != true) {
-        throw Exception(body['message'] ?? 'Gagal mengambil detail laporan.');
-      }
-      return Map<String, dynamic>.from(body['data']);
-    } catch (e) {
+      final data = _unwrap(response.data);
+      return data is Map ? Map<String, dynamic>.from(data) : {};
+    } on DioException catch (e) {
       throw Exception(_errorMessage(e));
     }
   }
+
+  // ============================================================
+  // DAMPAK PENDUDUK
+  // ============================================================
 
   Future<void> saveDampakPenduduk(
     String laporanId,
-    Map<String, dynamic> body,
+    Map<String, dynamic> payload,
   ) async {
     try {
-      await _api.put(
+      await _api.dio.put(
         '/pusdalop/laporan/$laporanId/dampak-penduduk',
-        data: body,
+        data: payload,
       );
-    } catch (e) {
+    } on DioException catch (e) {
       throw Exception(_errorMessage(e));
     }
   }
 
-  Future<void> saveKorban(String laporanId, Map<String, dynamic> body) async {
+  // ============================================================
+  // KORBAN
+  // ============================================================
+
+  Future<void> saveKorban(
+    String laporanId,
+    Map<String, dynamic> payload,
+  ) async {
     try {
-      await _api.put('/pusdalop/laporan/$laporanId/korban', data: body);
-    } catch (e) {
+      await _api.dio.put('/pusdalop/laporan/$laporanId/korban', data: payload);
+    } on DioException catch (e) {
       throw Exception(_errorMessage(e));
     }
   }
-  // ---------------- Riwayat Penanganan ----------------
-  Future<RiwayatPenanganan> getRiwayat(String laporanId) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return const RiwayatPenanganan(
-      idLaporan: 'LP-260930-018',
-      judul: 'Banjir Sumberbaru',
-      durasi: '3j 10m',
-      statusLabel: 'DALAM PENANGANAN',
-      steps: [
-        RiwayatStep(
-          judul: 'Dalam Penanganan',
-          waktu: '10:32',
-          keterangan: 'Tim tiba dan memulai evakuasi • AR',
-        ),
-        RiwayatStep(
-          judul: 'Menuju Lokasi',
-          waktu: '09:05',
-          keterangan: 'Tim Reaksi Cepat 02 berangkat',
-        ),
-        RiwayatStep(
-          judul: 'Tim Ditugaskan',
-          waktu: '08:52',
-          keterangan: 'Ditugaskan oleh Dinda Maharani',
-        ),
-        RiwayatStep(
-          judul: 'Laporan Terverifikasi',
-          waktu: '08:45',
-          keterangan: 'Verifikasi melalui call center',
-        ),
-        RiwayatStep(
-          judul: 'Laporan Dibuat',
-          waktu: '08:35',
-          keterangan: 'Sumber: Call center 112',
-        ),
-      ],
-      umpanBalik: UmpanBalik(
-        judul: 'Evakuasi 18 warga dan pemasangan tali pengaman',
-        deskripsi: 'Ketinggian air mulai turun. Akses kendaraan roda dua masih terbatas.',
-        jumlahFoto: 3,
-      ),
+
+  // ============================================================
+  // DETAIL DAMPAK LAIN
+  // ============================================================
+  // MODE DEMO:
+  // Endpoint dampak lain belum dipastikan.
+  // Fungsi ini dibuat agar DetailDampakController tetap kompatibel.
+
+  Future<DampakLain> getDampak(String laporanId) async {
+    return DampakLain(
+      nama: '',
+      rusakRingan: 0,
+      rusakSedang: 0,
+      rusakBerat: 0,
+      jumlah: 0,
+      luas: '',
+      keterangan: '',
     );
   }
 
-  // ---------------- Ekspor Laporan ----------------
-  /// Perkiraan jumlah laporan sesuai filter. `null` = semua.
+  Future<void> simpanDampak(String laporanId, DampakLain dampak) async {
+    // TODO: Hubungkan ke endpoint dampak lain.
+  }
+
+  // ============================================================
+  // DOKUMENTASI FOTO
+  // ============================================================
+  // MODE DEMO:
+  // Endpoint upload dokumentasi belum dipastikan.
+
+  Future<List<FotoLapangan>> getFoto(String laporanId) async {
+    return <FotoLapangan>[];
+  }
+
+  Future<void> simpanFoto(String laporanId, List<FotoLapangan> fotos) async {
+    // TODO: Hubungkan ke endpoint dokumentasi.
+  }
+
+  // ============================================================
+  // RIWAYAT PENANGANAN
+  // ============================================================
+  // MODE DEMO:
+  // Endpoint riwayat belum dipastikan.
+
+  Future<RiwayatPenanganan> getRiwayat(String laporanId) async {
+    throw UnimplementedError('Endpoint riwayat penanganan belum dihubungkan.');
+  }
+
+  // ============================================================
+  // HITUNG LAPORAN UNTUK EKSPOR
+  // ============================================================
+  // MODE DEMO:
+  // Belum terhubung ke endpoint filter laporan.
+
   Future<int> hitungLaporan({
     required DateTime mulai,
     required DateTime selesai,
@@ -196,17 +184,15 @@ class PusdalopService {
     String? kecamatan,
     String? status,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 250));
-    var n = 40;
-    if (jenis != null) n -= 14;
-    if (kecamatan != null) n -= 12;
-    if (status != null) n -= 10;
-    final hari = min(30, max(1, selesai.difference(mulai).inDays + 1));
-    return max(0, (n * hari / 30).round());
+    return 0;
   }
 
-  /// TODO: panggil endpoint ekspor Laravel, simpan file (path_provider),
-  /// lalu buka (open_filex).
+  // ============================================================
+  // EKSPOR LAPORAN
+  // ============================================================
+  // MODE DEMO:
+  // Belum terhubung ke endpoint ekspor PDF/Excel.
+
   Future<void> eksporLaporan({
     required DateTime mulai,
     required DateTime selesai,
@@ -216,6 +202,6 @@ class PusdalopService {
     required String format,
     required String namaFile,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 1200));
+    // TODO: Hubungkan dengan endpoint ekspor PDF/Excel.
   }
 }

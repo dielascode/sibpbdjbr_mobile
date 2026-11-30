@@ -1,3 +1,4 @@
+
 import 'package:get/get.dart';
 
 import '../../../core/services/api_service.dart';
@@ -39,26 +40,32 @@ class PusdalopAuthController extends GetxController {
 
       user.assignAll(userData);
 
-      // Masuk ke halaman utama Logistik.
       Get.offAll(
         () => const PusdalopDashboardScreen(),
         transition: Transition.fadeIn,
       );
     } catch (e) {
-      errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+      errorMessage.value =
+          e.toString().replaceFirst('Exception: ', '');
     } finally {
       isLoading.value = false;
     }
   }
 
   Future<void> logout() async {
+    if (isLoading.value) return;
+
+    isLoading.value = true;
+
     try {
       await _authService.logout();
     } catch (_) {
       // Token lokal tetap dihapus oleh service.
+    } finally {
+      user.clear();
+      errorMessage.value = '';
+      isLoading.value = false;
+      Get.offAllNamed('/');
     }
-
-    user.clear();
-    Get.offAllNamed('/');
   }
 }

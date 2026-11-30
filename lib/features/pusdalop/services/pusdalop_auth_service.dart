@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 
 import '../../../core/services/api_service.dart';
@@ -10,8 +11,8 @@ class PusdalopAuthService {
   PusdalopAuthService({
     required ApiService apiService,
     required StorageService storageService,
-  }) : _apiService = apiService,
-       _storageService = storageService;
+  })  : _apiService = apiService,
+        _storageService = storageService;
 
   Future<Map<String, dynamic>> login({
     required String email,
@@ -21,35 +22,55 @@ class PusdalopAuthService {
       final response = await _apiService.post(
         '/login',
         data: {
-          'email': email,
+          'email': email.trim(),
           'password': password,
-          'device_name': 'sibpbdjbr-web',
+          'device_name': 'sibpbdjbr-pusdalops',
         },
       );
 
-      final data = Map<String, dynamic>.from(response.data);
+      if (response.data is! Map) {
+        throw Exception('Respons server tidak valid.');
+      }
 
-      final token = data['token']?.toString();
+      final responseData =
+          Map<String, dynamic>.from(response.data as Map);
+
+      final payload = responseData['data'] is Map
+          ? Map<String, dynamic>.from(responseData['data'])
+          : responseData;
+
+      final token = payload['token']?.toString();
+      final userData = payload['user'];
 
       if (token == null || token.isEmpty) {
-        throw Exception('Token login tidak ditemukan.');
+        throw Exception('Token tidak ditemukan.');
+      }
+
+      if (userData is! Map) {
+        throw Exception('Data pengguna tidak ditemukan.');
       }
 
       await _storageService.saveToken(token);
 
-      return Map<String, dynamic>.from(data['user'] as Map);
+      return Map<String, dynamic>.from(userData);
     } on DioException catch (e) {
-      final responseData = e.response?.data;
+      final data = e.response?.data;
 
-      if (responseData is Map) {
-        final errors = responseData['errors'];
+      if (data is Map) {
+        final errors = data['errors'];
 
-        if (errors is Map && errors['email'] is List) {
-          throw Exception(errors['email'][0].toString());
+        if (errors is Map) {
+          for (final field in ['email', 'password']) {
+            final fieldErrors = errors[field];
+
+            if (fieldErrors is List && fieldErrors.isNotEmpty) {
+              throw Exception(fieldErrors.first.toString());
+            }
+          }
         }
 
-        if (responseData['message'] != null) {
-          throw Exception(responseData['message'].toString());
+        if (data['message'] != null) {
+          throw Exception(data['message'].toString());
         }
       }
 
@@ -57,9 +78,13 @@ class PusdalopAuthService {
         throw Exception('Email atau password salah.');
       }
 
+      if (e.response?.statusCode == 403) {
+        throw Exception('Akun tidak memiliki akses.');
+      }
+
       if (e.response == null) {
         throw Exception(
-          'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+          'Tidak dapat terhubung ke server. Periksa koneksi API.',
         );
       }
 

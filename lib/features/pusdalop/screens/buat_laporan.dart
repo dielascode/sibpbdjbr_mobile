@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -11,154 +12,127 @@ class BuatLaporanScreen extends StatefulWidget {
   const BuatLaporanScreen({super.key});
 
   @override
-  State<BuatLaporanScreen> createState() => _BuatLaporanScreenState();
+  State<BuatLaporanScreen> createState() =>
+      _BuatLaporanScreenState();
 }
 
 class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
-  late final BuatLaporanController controller;
+  final BuatLaporanController controller =
+      Get.isRegistered<BuatLaporanController>()
+          ? Get.find<BuatLaporanController>()
+          : Get.put(BuatLaporanController());
+
   final formKey = GlobalKey<FormState>();
 
   static const Color navy = Color(0xFF12385F);
-  static const Color orange = Color(0xFFFF6B00);
-  static const Color background = Color(0xFFF4F7FB);
+  static const Color background = Color(0xFFF7F9FC);
+  static const Color orange = Color(0xFFFF8C00);
 
-  @override
-  void initState() {
-    super.initState();
-
-    controller = Get.isRegistered<BuatLaporanController>()
-        ? Get.find<BuatLaporanController>()
-        : Get.put(BuatLaporanController());
-  }
-
-  @override
-  void dispose() {
-    if (Get.isRegistered<BuatLaporanController>()) {
-      Get.delete<BuatLaporanController>();
-    }
-    super.dispose();
-  }
-
-  Widget _sectionLabel(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7, top: 13),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF344054),
-        ),
+  InputDecoration _decoration(
+    String label, {
+    String? hint,
+    IconData? icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 15,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFDCE2EA)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFDCE2EA)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: navy, width: 1.5),
       ),
     );
   }
 
-  InputDecoration _inputDecoration(String hint, {IconData? icon}) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF98A2B3)),
-      prefixIcon: icon != null
-          ? Icon(icon, size: 17, color: Colors.blueGrey)
-          : null,
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: navy, width: 1.3),
-      ),
+  Widget _sectionTitle(String title, {String? subtitle}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: navy,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Colors.black54,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _masterDropdown({
-    required String hint,
+    required String label,
     required List<PusdalopMasterItem> items,
-    required int? selectedId,
+    required int? value,
     required ValueChanged<int?> onChanged,
-    IconData? icon,
     bool enabled = true,
   }) {
-    final validId = items.any((item) => item.id == selectedId)
-        ? selectedId
-        : null;
-
     return DropdownButtonFormField<int>(
-      value: validId,
+      value: items.any((item) => item.id == value) ? value : null,
       isExpanded: true,
-      decoration: _inputDecoration(hint, icon: icon),
-      hint: Text(
-        hint,
-        style: const TextStyle(fontSize: 12, color: Color(0xFF98A2B3)),
-      ),
+      decoration: _decoration(label),
+      hint: Text('Pilih $label'),
       items: items.map((item) {
         return DropdownMenuItem<int>(
           value: item.id,
           child: Text(
             item.name,
-            style: const TextStyle(fontSize: 12),
             overflow: TextOverflow.ellipsis,
           ),
         );
       }).toList(),
       onChanged: enabled ? onChanged : null,
       validator: (value) {
+        if (!enabled) return null;
         if (value == null) {
-          return 'Bagian ini wajib dipilih';
+          return '$label wajib dipilih';
         }
         return null;
       },
     );
   }
 
-  Widget _dateTimeField() {
-    return Obx(() {
-      final date = controller.tanggalKejadian.value;
-      final time = controller.waktuKejadian.value;
-
-      return Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: () => controller.selectDate(context),
-              child: InputDecorator(
-                decoration: _inputDecoration(
-                  'Tanggal kejadian',
-                  icon: Icons.calendar_today_outlined,
-                ),
-                child: Text(
-                  DateFormat('dd MMM yyyy', 'id_ID').format(date),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: InkWell(
-              onTap: () => controller.selectTime(context),
-              child: InputDecorator(
-                decoration: _inputDecoration(
-                  'Waktu kejadian',
-                  icon: Icons.access_time,
-                ),
-                child: Text(
-                  time.format(context),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    });
+  Widget _dateTimeField({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    required IconData icon,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: InputDecorator(
+        decoration: _decoration(label, icon: icon),
+        child: Text(
+          value,
+          style: const TextStyle(fontSize: 14),
+        ),
+      ),
+    );
   }
 
   Widget _locationMap() {
@@ -169,264 +143,116 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
           children: [
             const Expanded(
               child: Text(
-                'Koordinat Titik Kejadian (GPS)',
+                'Titik Lokasi Kejadian',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF344054),
+                  fontWeight: FontWeight.w600,
+                  color: navy,
                 ),
               ),
             ),
             Obx(
-              () => TextButton.icon(
+              () => OutlinedButton.icon(
                 onPressed: controller.isLoadingLocation.value
                     ? null
                     : controller.getCurrentLocation,
                 icon: controller.isLoadingLocation.value
                     ? const SizedBox(
-                        width: 14,
-                        height: 14,
+                        width: 15,
+                        height: 15,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: orange,
                         ),
                       )
-                    : const Icon(Icons.my_location, size: 15, color: orange),
-                label: Text(
-                  controller.isLoadingLocation.value ? 'Memuat...' : 'Perbarui',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: orange,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                    : const Icon(Icons.my_location, size: 17),
+                label: const Text('Lokasi Saya'),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 5),
-        Obx(() {
-          final location = controller.selectedLocation.value;
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 280,
-                  child: FlutterMap(
-                    mapController: controller.mapController,
-                    options: MapOptions(
-                      initialCenter: location,
-                      initialZoom: 15,
-                      onMapReady: controller.onMapReady,
-                      onTap: (tapPosition, point) {
-                        controller.selectMapLocation(point);
-                      },
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.example.sibpbdjbr_mobile',
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: location,
-                            width: 45,
-                            height: 45,
-                            child: const Icon(
-                              Icons.location_pin,
-                              color: Colors.red,
-                              size: 42,
-                            ),
-                          ),
-                        ],
-                      ),
-                      RichAttributionWidget(
-                        attributions: [
-                          TextSourceAttribution('OpenStreetMap contributors'),
-                        ],
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: 260,
+            child: Obx(
+              () => FlutterMap(
+                mapController: controller.mapController,
+                options: MapOptions(
+                  initialCenter: controller.selectedLocation.value,
+                  initialZoom: 14,
+                  onMapReady: controller.onMapReady,
+                  onTap: (tapPosition, point) {
+                    controller.selectMapLocation(point);
+                  },
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.sibpbdjbr.mobile',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: controller.selectedLocation.value,
+                        width: 45,
+                        height: 45,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: Colors.red,
+                          size: 42,
+                        ),
                       ),
                     ],
                   ),
-                ),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution(
+                        'OpenStreetMap contributors',
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Latitude: ${location.latitude.toStringAsFixed(6)}',
-                style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Obx(
+          () => Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFDCE2EA)),
+            ),
+            child: Text(
+              'Latitude: ${controller.selectedLocation.value.latitude.toStringAsFixed(7)}\n'
+              'Longitude: ${controller.selectedLocation.value.longitude.toStringAsFixed(7)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black87,
               ),
-              Text(
-                'Longitude: ${location.longitude.toStringAsFixed(6)}',
-                style: const TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                'Ketuk peta untuk menentukan titik lokasi kejadian.',
-                style: TextStyle(fontSize: 10, color: Color(0xFF718096)),
-              ),
-            ],
-          );
-        }),
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'Ketuk peta untuk menentukan titik lokasi kejadian.',
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.black54,
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildForm() {
-    return Obx(() {
-      if (controller.isLoadingMaster.value) {
-        return const Padding(
-          padding: EdgeInsets.all(35),
-          child: Center(child: CircularProgressIndicator(color: navy)),
-        );
-      }
-
-      final master = controller.masterData.value;
-
-      if (master == null) {
-        return Column(
-          children: [
-            const Text(
-              'Master data belum berhasil dimuat.',
-              style: TextStyle(fontSize: 12, color: Colors.red),
-            ),
-            TextButton.icon(
-              onPressed: controller.loadMasterData,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
-            ),
-          ],
-        );
-      }
-
-      return Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _sectionLabel('Tanggal & waktu kejadian'),
-            _dateTimeField(),
-
-            _sectionLabel('Jenis Kejadian'),
-            _masterDropdown(
-              hint: 'Pilih jenis kejadian',
-              items: controller.events,
-              selectedId: controller.selectedEventId.value,
-              onChanged: controller.selectEvent,
-              icon: Icons.warning_amber_rounded,
-            ),
-
-            _sectionLabel('Jenis bencana'),
-            _masterDropdown(
-              hint: controller.selectedEventId.value == null
-                  ? 'Pilih jenis kejadian dahulu'
-                  : 'Pilih jenis bencana',
-              items: controller.incidents,
-              selectedId: controller.selectedIncidentId.value,
-              onChanged: controller.selectIncident,
-              icon: Icons.landscape_outlined,
-              enabled: controller.selectedEventId.value != null,
-            ),
-
-            _sectionLabel('Jenis bencana per titik'),
-            _masterDropdown(
-              hint: controller.selectedIncidentId.value == null
-                  ? 'Pilih jenis bencana dahulu'
-                  : 'Pilih bencana per titik',
-              items: controller.spots,
-              selectedId: controller.selectedSpotId.value,
-              onChanged: controller.selectSpot,
-              icon: Icons.place_outlined,
-              enabled: controller.selectedIncidentId.value != null,
-            ),
-
-            _sectionLabel('Lokasi / Kecamatan'),
-            _masterDropdown(
-              hint: 'Pilih kecamatan',
-              items: controller.subdistricts,
-              selectedId: controller.selectedSubdistrictId.value,
-              onChanged: controller.selectSubdistrict,
-              icon: Icons.location_on_outlined,
-            ),
-
-            _sectionLabel('Desa / Kelurahan'),
-            _masterDropdown(
-              hint: controller.selectedSubdistrictId.value == null
-                  ? 'Pilih kecamatan dahulu'
-                  : 'Pilih desa / kelurahan',
-              items: controller.villages,
-              selectedId: controller.selectedVillageId.value,
-              onChanged: controller.selectVillage,
-              icon: Icons.map_outlined,
-              enabled: controller.selectedSubdistrictId.value != null,
-            ),
-
-            _sectionLabel('Dusun'),
-            TextFormField(
-              controller: controller.dusunController,
-              decoration: _inputDecoration(
-                'Masukkan dusun',
-                icon: Icons.home_work_outlined,
-              ),
-            ),
-
-            _sectionLabel('Kronologi singkat'),
-            TextFormField(
-              controller: controller.kronologiController,
-              minLines: 3,
-              maxLines: 5,
-              decoration: _inputDecoration('Tuliskan kronologi kejadian...'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Kronologi wajib diisi';
-                }
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 16),
-            _locationMap(),
-
-            const SizedBox(height: 20),
-
-            Obx(
-              () => ElevatedButton(
-                onPressed: controller.isSubmitting.value
-                    ? null
-                    : controller.submitReport,
-                child: controller.isSubmitting.value
-                    ? const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Text('Mengirim laporan...'),
-                        ],
-                      )
-                    : const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.send_outlined, size: 17),
-                          SizedBox(width: 8),
-                          Text('Kirim Laporan Kejadian'),
-                        ],
-                      ),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
+  void _submitForm() {
+    if (formKey.currentState?.validate() ?? false) {
+      controller.submitReport();
+    }
   }
 
   @override
@@ -434,48 +260,222 @@ class _BuatLaporanScreenState extends State<BuatLaporanScreen> {
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: background,
         elevation: 0,
-        leading: IconButton(
-          onPressed: () => Get.back(),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: navy),
+        foregroundColor: navy,
+        title: const Text(
+          'Buat Laporan',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        titleSpacing: 0,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Buat Laporan',
-              style: TextStyle(
-                color: Color(0xFF25344B),
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+      ),
+      body: Obx(() {
+        if (controller.isLoadingMaster.value) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        return Form(
+          key: formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              _sectionTitle(
+                'Informasi Kejadian',
+                subtitle: 'Lengkapi informasi dasar kejadian bencana.',
               ),
-            ),
-            SizedBox(height: 2),
-            Text(
-              'Informasi kejadian',
-              style: TextStyle(color: Color(0xFF8492A6), fontSize: 10),
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          Container(
-            height: 3,
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            color: orange,
+              const SizedBox(height: 16),
+
+              _dateTimeField(
+                label: 'Tanggal Kejadian',
+                value: DateFormat(
+                  'dd MMMM yyyy',
+                  'id_ID',
+                ).format(controller.tanggalKejadian.value),
+                icon: Icons.calendar_today_outlined,
+                onTap: () => controller.selectDate(context),
+              ),
+              const SizedBox(height: 14),
+
+              _dateTimeField(
+                label: 'Waktu Kejadian',
+                value: controller.waktuKejadian.value.format(context),
+                icon: Icons.access_time,
+                onTap: () => controller.selectTime(context),
+              ),
+              const SizedBox(height: 14),
+
+              _masterDropdown(
+                label: 'Jenis Bencana',
+                items: controller.events,
+                value: controller.selectedEventId.value,
+                onChanged: controller.selectEvent,
+              ),
+              const SizedBox(height: 14),
+
+              _masterDropdown(
+                label: 'Kejadian',
+                items: controller.incidents,
+                value: controller.selectedIncidentId.value,
+                enabled: controller.selectedEventId.value != null,
+                onChanged: controller.selectIncident,
+              ),
+              const SizedBox(height: 14),
+
+              _masterDropdown(
+                label: 'Lokasi / Spot',
+                items: controller.spots,
+                value: controller.selectedSpotId.value,
+                enabled: controller.selectedIncidentId.value != null,
+                onChanged: controller.selectSpot,
+              ),
+
+              const SizedBox(height: 24),
+              _sectionTitle(
+                'Lokasi Administratif',
+                subtitle: 'Masukkan alamat lokasi kejadian.',
+              ),
+              const SizedBox(height: 16),
+
+              _masterDropdown(
+                label: 'Kecamatan',
+                items: controller.subdistricts,
+                value: controller.selectedSubdistrictId.value,
+                onChanged: controller.selectSubdistrict,
+              ),
+              const SizedBox(height: 14),
+
+              _masterDropdown(
+                label: 'Desa / Kelurahan',
+                items: controller.villages,
+                value: controller.selectedVillageId.value,
+                enabled: controller.selectedSubdistrictId.value != null,
+                onChanged: controller.selectVillage,
+              ),
+              const SizedBox(height: 14),
+
+              TextFormField(
+                controller: controller.dusunController,
+                decoration: _decoration(
+                  'Dusun',
+                  hint: 'Masukkan nama dusun',
+                  icon: Icons.home_outlined,
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              TextFormField(
+                controller: controller.jalanController,
+                decoration: _decoration(
+                  'Jalan',
+                  hint: 'Masukkan nama jalan',
+                  icon: Icons.signpost_outlined,
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: controller.rtController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 3,
+                      decoration: _decoration(
+                        'RT',
+                        hint: '001',
+                      ).copyWith(counterText: ''),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: controller.rwController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 3,
+                      decoration: _decoration(
+                        'RW',
+                        hint: '001',
+                      ).copyWith(counterText: ''),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+              _sectionTitle(
+                'Titik Lokasi',
+                subtitle: 'Tentukan lokasi kejadian melalui peta atau GPS.',
+              ),
+              const SizedBox(height: 14),
+
+              _locationMap(),
+
+              const SizedBox(height: 24),
+              _sectionTitle(
+                'Kronologi Kejadian',
+                subtitle: 'Jelaskan bagaimana kejadian berlangsung.',
+              ),
+              const SizedBox(height: 14),
+
+              TextFormField(
+                controller: controller.kronologiController,
+                minLines: 5,
+                maxLines: 8,
+                decoration: _decoration(
+                  'Kronologi',
+                  hint: 'Tuliskan kronologi kejadian secara lengkap...',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Kronologi wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 28),
+
+              Obx(
+                () => SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: controller.isSubmitting.value
+                        ? null
+                        : _submitForm,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: navy,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: controller.isSubmitting.value
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Kirim Laporan',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-              physics: const BouncingScrollPhysics(),
-              child: _buildForm(),
-            ),
-          ),
-        ],
-      ),
+        );
+      }),
     );
   }
 }

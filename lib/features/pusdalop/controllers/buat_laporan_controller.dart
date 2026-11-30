@@ -10,40 +10,41 @@ import '../models/pusdalop_models.dart';
 import '../services/pusdalop_service.dart';
 
 class BuatLaporanController extends GetxController {
-  final PusdalopService service = PusdalopService();
+  final PusdalopService _service = PusdalopService();
 
-  // =====================================================
   // MAP
-  // =====================================================
-
   final MapController mapController = MapController();
 
-  final Rx<LatLng> selectedLocation =
-      LatLng(-8.1724, 113.7000).obs;
+  final selectedLocation = LatLng(-8.1724, 113.7000).obs;
+  final isMapReady = false.obs;
+  final isLoadingLocation = false.obs;
 
-  final RxBool isMapReady = false.obs;
-
-  // =====================================================
   // LOADING
-  // =====================================================
+  final isLoadingMaster = false.obs;
+  final isSubmitting = false.obs;
 
-  final RxBool isLoadingMaster = false.obs;
-  final RxBool isLoadingLocation = false.obs;
-  final RxBool isSubmitting = false.obs;
+  // FORM CONTROLLER
+  final kronologiController = TextEditingController();
+  final dusunController = TextEditingController();
+  final jalanController = TextEditingController();
+  final rtController = TextEditingController();
+  final rwController = TextEditingController();
 
-  // =====================================================
+  // TANGGAL DAN WAKTU
+  final tanggalKejadian = DateTime.now().obs;
+  final waktuKejadian = TimeOfDay.now().obs;
+
   // MASTER DATA
-  // =====================================================
+  final masterData = Rxn<PusdalopMasterData>();
 
-  final Rxn<PusdalopMasterData> masterData =
-      Rxn<PusdalopMasterData>();
+  // SELECTED ID
+  final selectedEventId = Rxn<int>();
+  final selectedIncidentId = Rxn<int>();
+  final selectedSpotId = Rxn<int>();
+  final selectedSubdistrictId = Rxn<int>();
+  final selectedVillageId = Rxn<int>();
 
-  final Rxn<int> selectedEventId = Rxn<int>();
-  final Rxn<int> selectedIncidentId = Rxn<int>();
-  final Rxn<int> selectedSpotId = Rxn<int>();
-  final Rxn<int> selectedSubdistrictId = Rxn<int>();
-  final Rxn<int> selectedVillageId = Rxn<int>();
-
+  // MASTER DATA GETTER
   List<PusdalopMasterItem> get events =>
       masterData.value?.events ?? [];
 
@@ -51,7 +52,7 @@ class BuatLaporanController extends GetxController {
     if (selectedEventId.value == null) return [];
 
     return (masterData.value?.incidents ?? [])
-        .where((item) => item.parentId == selectedEventId.value)
+        .where((e) => e.parentId == selectedEventId.value)
         .toList();
   }
 
@@ -59,7 +60,7 @@ class BuatLaporanController extends GetxController {
     if (selectedIncidentId.value == null) return [];
 
     return (masterData.value?.spots ?? [])
-        .where((item) => item.parentId == selectedIncidentId.value)
+        .where((e) => e.parentId == selectedIncidentId.value)
         .toList();
   }
 
@@ -70,38 +71,9 @@ class BuatLaporanController extends GetxController {
     if (selectedSubdistrictId.value == null) return [];
 
     return (masterData.value?.villages ?? [])
-        .where((item) => item.parentId == selectedSubdistrictId.value)
+        .where((e) => e.parentId == selectedSubdistrictId.value)
         .toList();
   }
-
-  // =====================================================
-  // TEXT CONTROLLERS
-  // =====================================================
-
-  final TextEditingController kronologiController =
-      TextEditingController();
-
-  final TextEditingController dusunController =
-      TextEditingController();
-
-  final TextEditingController kecamatanController =
-      TextEditingController();
-
-  final TextEditingController desaController =
-      TextEditingController();
-
-  // =====================================================
-  // TANGGAL DAN WAKTU
-  // =====================================================
-
-  final Rx<DateTime> tanggalKejadian = DateTime.now().obs;
-
-  final Rx<TimeOfDay> waktuKejadian =
-      TimeOfDay.now().obs;
-
-  // =====================================================
-  // INITIALIZATION
-  // =====================================================
 
   @override
   void onInit() {
@@ -109,20 +81,19 @@ class BuatLaporanController extends GetxController {
     loadMasterData();
   }
 
-  // =====================================================
+  // =========================================================
   // LOAD MASTER DATA
-  // =====================================================
+  // =========================================================
 
   Future<void> loadMasterData() async {
+    isLoadingMaster.value = true;
+
     try {
-      isLoadingMaster.value = true;
-
-      final result = await service.getMasterData();
-
+      final result = await _service.getMasterData();
       masterData.value = result;
     } catch (e) {
       Get.snackbar(
-        'Gagal Memuat Data',
+        'Gagal memuat data',
         e.toString(),
         snackPosition: SnackPosition.BOTTOM,
       );
@@ -131,100 +102,85 @@ class BuatLaporanController extends GetxController {
     }
   }
 
-  // =====================================================
-  // DROPDOWN: EVENT
-  // =====================================================
+  // =========================================================
+  // DROPDOWN CASCADING
+  // =========================================================
 
-  void selectEvent(int? id) {
-    selectedEventId.value = id;
+  void selectEvent(int? value) {
+    selectedEventId.value = value;
     selectedIncidentId.value = null;
     selectedSpotId.value = null;
   }
 
-  // =====================================================
-  // DROPDOWN: INCIDENT
-  // =====================================================
-
-  void selectIncident(int? id) {
-    selectedIncidentId.value = id;
+  void selectIncident(int? value) {
+    selectedIncidentId.value = value;
     selectedSpotId.value = null;
   }
 
-  // =====================================================
-  // DROPDOWN: SPOT
-  // =====================================================
-
-  void selectSpot(int? id) {
-    selectedSpotId.value = id;
+  void selectSpot(int? value) {
+    selectedSpotId.value = value;
   }
 
-  // =====================================================
-  // DROPDOWN: KECAMATAN
-  // =====================================================
-
-  void selectSubdistrict(int? id) {
-    selectedSubdistrictId.value = id;
+  void selectSubdistrict(int? value) {
+    selectedSubdistrictId.value = value;
     selectedVillageId.value = null;
-
-    final selected = subdistricts
-        .where((item) => item.id == id)
-        .toList();
-
-    kecamatanController.text =
-        selected.isNotEmpty ? selected.first.name : '';
-
-    desaController.clear();
   }
 
-  // =====================================================
-  // DROPDOWN: DESA
-  // =====================================================
-
-  void selectVillage(int? id) {
-    selectedVillageId.value = id;
-
-    final selected = villages
-        .where((item) => item.id == id)
-        .toList();
-
-    desaController.text =
-        selected.isNotEmpty ? selected.first.name : '';
+  void selectVillage(int? value) {
+    selectedVillageId.value = value;
   }
 
-  // =====================================================
-  // MAP READY
-  // =====================================================
+  // =========================================================
+  // TANGGAL DAN WAKTU
+  // =========================================================
+
+  Future<void> selectDate(BuildContext context) async {
+    final result = await showDatePicker(
+      context: context,
+      initialDate: tanggalKejadian.value,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+
+    if (result != null) {
+      tanggalKejadian.value = result;
+    }
+  }
+
+  Future<void> selectTime(BuildContext context) async {
+    final result = await showTimePicker(
+      context: context,
+      initialTime: waktuKejadian.value,
+    );
+
+    if (result != null) {
+      waktuKejadian.value = result;
+    }
+  }
+
+  // =========================================================
+  // MAP
+  // =========================================================
 
   void onMapReady() {
     isMapReady.value = true;
   }
 
-  // =====================================================
-  // SELECT LOCATION FROM MAP
-  // =====================================================
-
-  void selectMapLocation(LatLng point) {
-    selectedLocation.value = point;
+  void selectMapLocation(LatLng location) {
+    selectedLocation.value = location;
   }
 
-  // =====================================================
-  // GET CURRENT LOCATION
-  // =====================================================
-
   Future<void> getCurrentLocation() async {
-    if (isLoadingLocation.value) return;
-
     try {
       isLoadingLocation.value = true;
 
-      final serviceEnabled =
+      bool serviceEnabled =
           await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
         Get.snackbar(
-          'GPS Tidak Aktif',
+          'GPS tidak aktif',
           'Aktifkan layanan lokasi pada perangkat.',
-          snackPosition: SnackPosition.BOTTOM,
         );
         return;
       }
@@ -238,24 +194,24 @@ class BuatLaporanController extends GetxController {
 
       if (permission == LocationPermission.denied) {
         Get.snackbar(
-          'Izin Ditolak',
+          'Izin ditolak',
           'Aplikasi membutuhkan izin lokasi.',
-          snackPosition: SnackPosition.BOTTOM,
         );
         return;
       }
 
       if (permission == LocationPermission.deniedForever) {
         Get.snackbar(
-          'Izin Lokasi Ditolak',
-          'Silakan aktifkan izin lokasi melalui pengaturan perangkat.',
-          snackPosition: SnackPosition.BOTTOM,
+          'Izin lokasi diblokir',
+          'Aktifkan izin lokasi melalui pengaturan browser/perangkat.',
         );
         return;
       }
 
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
 
       final location = LatLng(
@@ -270,97 +226,53 @@ class BuatLaporanController extends GetxController {
       }
     } catch (e) {
       Get.snackbar(
-        'Gagal Mengambil Lokasi',
+        'Gagal mengambil lokasi',
         e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
       isLoadingLocation.value = false;
     }
   }
 
-  // =====================================================
-  // SELECT DATE
-  // =====================================================
-
-  Future<void> selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: tanggalKejadian.value,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-
-    if (picked != null) {
-      tanggalKejadian.value = picked;
-    }
-  }
-
-  // =====================================================
-  // SELECT TIME
-  // =====================================================
-
-  Future<void> selectTime(BuildContext context) async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: waktuKejadian.value,
-    );
-
-    if (picked != null) {
-      waktuKejadian.value = picked;
-    }
-  }
-
-  // =====================================================
-  // VALIDATION
-  // =====================================================
+  // =========================================================
+  // VALIDASI
+  // =========================================================
 
   bool validateForm() {
-    if (selectedEventId.value == null) {
-      Get.snackbar('Perhatian', 'Pilih jenis kejadian terlebih dahulu.');
-      return false;
-    }
-
-    if (selectedIncidentId.value == null) {
-      Get.snackbar('Perhatian', 'Pilih jenis bencana terlebih dahulu.');
-      return false;
-    }
-
-    if (selectedSpotId.value == null) {
-      Get.snackbar('Perhatian', 'Pilih jenis bencana per titik.');
-      return false;
-    }
-
-    if (selectedSubdistrictId.value == null) {
-      Get.snackbar('Perhatian', 'Pilih kecamatan terlebih dahulu.');
-      return false;
-    }
-
-    if (selectedVillageId.value == null) {
-      Get.snackbar('Perhatian', 'Pilih desa terlebih dahulu.');
+    if (selectedEventId.value == null ||
+        selectedIncidentId.value == null ||
+        selectedSpotId.value == null ||
+        selectedSubdistrictId.value == null ||
+        selectedVillageId.value == null) {
+      Get.snackbar(
+        'Data belum lengkap',
+        'Pilih seluruh data kejadian dan lokasi administratif.',
+      );
       return false;
     }
 
     if (kronologiController.text.trim().isEmpty) {
-      Get.snackbar('Perhatian', 'Kronologi kejadian wajib diisi.');
+      Get.snackbar(
+        'Data belum lengkap',
+        'Kronologi kejadian wajib diisi.',
+      );
       return false;
     }
 
     return true;
   }
 
-  // =====================================================
-  // SUBMIT REPORT
-  // =====================================================
+  // =========================================================
+  // SUBMIT LAPORAN
+  // =========================================================
 
   Future<void> submitReport() async {
     if (isSubmitting.value) return;
-
     if (!validateForm()) return;
 
-    try {
-      isSubmitting.value = true;
+    isSubmitting.value = true;
 
+    try {
       final Map<String, dynamic> payload = {
         'date': DateFormat('yyyy-MM-dd')
             .format(tanggalKejadian.value),
@@ -371,9 +283,10 @@ class BuatLaporanController extends GetxController {
         'subdistrict_id': selectedSubdistrictId.value,
         'village_id': selectedVillageId.value,
 
-        'hamlet': dusunController.text.trim().isEmpty
-            ? null
-            : dusunController.text.trim(),
+        'hamlet': dusunController.text.trim(),
+        'street': jalanController.text.trim(),
+        'rt': rtController.text.trim(),
+        'rw': rwController.text.trim(),
 
         'latitude': selectedLocation.value.latitude,
         'longitude': selectedLocation.value.longitude,
@@ -381,35 +294,25 @@ class BuatLaporanController extends GetxController {
         'desc': kronologiController.text.trim(),
       };
 
-      final response = await service.createReport(payload);
+      final response = await _service.createReport(payload);
 
-      final responseData = response['data'];
-
-      final reportId = responseData is Map
-          ? responseData['id']
-          : null;
+      final id = response['id'];
 
       Get.dialog(
         AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Text(
-            'Laporan Berhasil',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+          title: const Text('Laporan berhasil dibuat'),
           content: Text(
-            reportId != null
-                ? 'Laporan kejadian berhasil dikirim dengan ID #$reportId.'
-                : 'Laporan kejadian berhasil dikirim.',
+            id != null
+                ? 'Laporan berhasil dikirim dengan ID: $id'
+                : 'Laporan berhasil dikirim.',
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Get.back();
-                Get.back();
+                Get.back(result: true);
               },
-              child: const Text('Selesai'),
+              child: const Text('OK'),
             ),
           ],
         ),
@@ -417,26 +320,23 @@ class BuatLaporanController extends GetxController {
       );
     } catch (e) {
       Get.snackbar(
-        'Gagal Mengirim Laporan',
+        'Gagal mengirim laporan',
         e.toString(),
         snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 5),
+        duration: const Duration(seconds: 4),
       );
     } finally {
       isSubmitting.value = false;
     }
   }
 
-  // =====================================================
-  // DISPOSE
-  // =====================================================
-
   @override
   void onClose() {
     kronologiController.dispose();
     dusunController.dispose();
-    kecamatanController.dispose();
-    desaController.dispose();
+    jalanController.dispose();
+    rtController.dispose();
+    rwController.dispose();
 
     super.onClose();
   }
