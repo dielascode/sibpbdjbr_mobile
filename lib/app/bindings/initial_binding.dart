@@ -11,6 +11,7 @@ class InitialBinding extends Bindings {
     Get.put<StorageService>(
       StorageService(),
       permanent: true,
+    
     );
 
     // konek api

@@ -163,30 +163,6 @@ class AppPages {
         );
       },
     ),
-    GetPage(
-      name: AppRoutes.prabencanaNotifications,
-      page: () => const PrabencanaNotificationsScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.prabencanaAccount,
-      page: () => const PrabencanaAccountScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.pusdalopRiwayat,
-      page: () => const RiwayatPenangananScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.pusdalopEkspor,
-      page: () => const EksporLaporanScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.pusdalopDampak,
-      page: () => const DetailDampakScreen(),
-    ),
-    GetPage(
-      name: AppRoutes.pusdalopDokumentasi,
-      page: () => const DokumentasiScreen(),
-    ),
 
     GetPage(
       name: AppRoutes.prabencanaLogin,
