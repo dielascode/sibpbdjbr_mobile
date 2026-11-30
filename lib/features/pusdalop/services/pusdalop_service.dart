@@ -2,14 +2,9 @@ import 'dart:math';
 
 import 'package:get/get.dart';
 import '../../../core/services/api_service.dart';
-
-import 'package:sibpbdjbr_mobile/core/api_client.dart';
 import '../models/pusdalop_models.dart';
 
 
-/// DATA DUMMY. Semua method di sini nanti diganti dengan panggilan API Laravel
-/// lewat `lib/services/api_client.dart`. Signature method sengaja dibuat
-/// sederhana supaya controller tidak perlu diubah saat API sudah ada.
 class PusdalopService {
   final ApiService _api = Get.find<ApiService>();
   Future<PusdalopMasterData> getMasterData() async {
@@ -113,18 +108,42 @@ class PusdalopService {
     await Future.delayed(const Duration(milliseconds: 600));
   }
 
-   // ---------------- Detail Laporan (dipakai halaman Detail Dampak) ----------------
+  // ---------------- Detail Laporan (dipakai halaman Detail Dampak) ----------------
   Future<Map<String, dynamic>> getDetailLaporan(String laporanId) async {
-    final res = await ApiClient.get('/pusdalop/laporan/$laporanId');
-    return res['data'] as Map<String, dynamic>;
+    try {
+      final res = await _api.get('/pusdalop/laporan/$laporanId');
+      final body = Map<String, dynamic>.from(res.data);
+
+      if (body['success'] != true) {
+        throw Exception(body['message'] ?? 'Gagal mengambil detail laporan.');
+      }
+      return Map<String, dynamic>.from(body['data']);
+    } catch (e) {
+      throw Exception(_errorMessage(e));
+    }
   }
 
-  Future<void> saveDampakPenduduk(String laporanId, Map<String, dynamic> body) =>
-      ApiClient.put('/pusdalop/laporan/$laporanId/dampak-penduduk', body);
+  Future<void> saveDampakPenduduk(
+    String laporanId,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      await _api.put(
+        '/pusdalop/laporan/$laporanId/dampak-penduduk',
+        data: body,
+      );
+    } catch (e) {
+      throw Exception(_errorMessage(e));
+    }
+  }
 
-  Future<void> saveKorban(String laporanId, Map<String, dynamic> body) =>
-      ApiClient.put('/pusdalop/laporan/$laporanId/korban', body);
-
+  Future<void> saveKorban(String laporanId, Map<String, dynamic> body) async {
+    try {
+      await _api.put('/pusdalop/laporan/$laporanId/korban', data: body);
+    } catch (e) {
+      throw Exception(_errorMessage(e));
+    }
+  }
   // ---------------- Riwayat Penanganan ----------------
   Future<RiwayatPenanganan> getRiwayat(String laporanId) async {
     await Future.delayed(const Duration(milliseconds: 400));
