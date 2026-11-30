@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/widgets/app_text_field.dart';
 import '../models/trc_models.dart';
 import '../services/trc_store.dart';
 
-/// Desain login mengikuti layar Login Tim Lapangan yang diberikan melalui Figma Make.
-/// Autentikasi pada versi ini masih mode prototipe; integrasi API belum dikonfigurasi.
+/// Halaman login Tim Lapangan TRC.
 class TrcLoginScreen extends StatefulWidget {
   const TrcLoginScreen({super.key});
 
@@ -15,12 +14,16 @@ class TrcLoginScreen extends StatefulWidget {
 }
 
 class _TrcLoginScreenState extends State<TrcLoginScreen> {
+  // Nilai contoh dipertahankan agar perilaku prototipe sebelumnya tidak berubah.
   final TextEditingController _email = TextEditingController(
     text: 'nama@jemberkab.go.id',
   );
   final TextEditingController _password = TextEditingController(
     text: '••••••••••',
   );
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _obscure = true;
   bool _remember = false;
 
   @override
@@ -31,298 +34,54 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
   }
 
   void _login() {
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      Get.find<TrcStore>().showMessage('Email dan password wajib diisi.');
-      return;
-    }
-    Get.find<TrcStore>().setLogged(true);
+    FocusScope.of(context).unfocus();
+
+    final FormState? form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+
+    // TrcStore tetap menjadi sumber status sesi lokal untuk prototipe TRC.
+    final TrcStore store = Get.find<TrcStore>();
+    store.setLogged(true);
     Get.offNamed<void>(TrcRoutes.dashboard);
   }
 
+  void _forgotPassword() {
+    Get.find<TrcStore>().showMessage(
+      'Hubungi admin sistem BPBD untuk reset password.',
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(
-        Theme.of(context).textTheme,
-      ),
-    ),
-    child: Scaffold(
-      backgroundColor: TrcPalette.background,
+  Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double screenHeight = MediaQuery.of(context).size.height;
+    final double horizontalPadding = screenWidth < 360 ? 20.0 : 24.0;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F7FB),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             return SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Container(
-                        color: TrcPalette.navy,
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
-                        child: Column(
-                          children: <Widget>[
-                            Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(.10),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(.20),
-                                ),
-                              ),
-                              child: const CustomPaint(
-                                size: Size(30, 30),
-                                painter: _HardHatPainter(),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(.05),
-                                borderRadius: BorderRadius.circular(30),
-                                border: Border.all(
-                                  color: TrcPalette.brand.withOpacity(.55),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: TrcPalette.brand,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    'BPBD KABUPATEN JEMBER',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.4,
-                                      color: TrcPalette.brand,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Masuk TIM LAPANGAN',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 270),
-                              child: Text(
-                                'Terima penugasan Pusdalops dan laporkan progres penanganan dari lapangan.',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12.5,
-                                  height: 1.6,
-                                  color: Colors.white.withOpacity(.62),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: const Offset(0, -64),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(.12),
-                                  blurRadius: 26,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: <Widget>[
-                                Text(
-                                  'Email',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: TrcPalette.navy,
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                _LoginInput(
-                                  controller: _email,
-                                  icon: Icons.mail_outline_rounded,
-                                  keyboardType: TextInputType.emailAddress,
-                                ),
-                                const SizedBox(height: 15),
-                                Text(
-                                  'Password',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: TrcPalette.navy,
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                _LoginInput(
-                                  controller: _password,
-                                  icon: Icons.lock_outline_rounded,
-                                  obscure: true,
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: <Widget>[
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () => setState(
-                                          () => _remember = !_remember,
-                                        ),
-                                        child: Row(
-                                          children: <Widget>[
-                                            AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 160,
-                                              ),
-                                              width: 40,
-                                              height: 23,
-                                              padding: const EdgeInsets.all(3),
-                                              decoration: BoxDecoration(
-                                                color: TrcPalette.navy
-                                                    .withOpacity(
-                                                      _remember ? 1 : .9,
-                                                    ),
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                              ),
-                                              child: AnimatedAlign(
-                                                alignment: _remember
-                                                    ? Alignment.centerRight
-                                                    : Alignment.centerLeft,
-                                                duration: const Duration(
-                                                  milliseconds: 160,
-                                                ),
-                                                child: Container(
-                                                  width: 17,
-                                                  height: 17,
-                                                  decoration:
-                                                      const BoxDecoration(
-                                                        color: Colors.white,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Ingat saya',
-                                              style:
-                                                  GoogleFonts.plusJakartaSans(
-                                                    fontSize: 12,
-                                                    color: TrcPalette.muted,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: () =>
-                                          Get.find<TrcStore>().showMessage(
-                                            'Hubungi admin sistem BPBD untuk reset password.',
-                                          ),
-                                      child: Text(
-                                        'Lupa password?',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          color: TrcPalette.brand,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 9),
-                                SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton.icon(
-                                    onPressed: _login,
-                                    icon: const Icon(
-                                      Icons.logout_rounded,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      'Masuk',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: TrcPalette.navy,
-                                      foregroundColor: Colors.white,
-                                      elevation: 5,
-                                      shadowColor: TrcPalette.navy.withOpacity(
-                                        .24,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            const Icon(
-                              Icons.shield_outlined,
-                              size: 14,
-                              color: Color(0xFF98A2B3),
-                            ),
-                            const SizedBox(width: 7),
-                            Flexible(
-                              child: Text(
-                                'Akses khusus petugas terotorisasi BPBD Kabupaten Jember',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 10.5,
-                                  color: const Color(0xFF98A2B3),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      SizedBox(height: screenHeight * 0.07),
+                      _buildLogo(),
+                      const SizedBox(height: 14),
+                      _buildTitle(),
+                      const SizedBox(height: 6),
+                      _buildDescription(),
+                      const SizedBox(height: 22),
+                      _buildLoginCard(),
+                      const SizedBox(height: 22),
+                      _buildFooter(),
                     ],
                   ),
                 ),
@@ -331,55 +90,251 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
           },
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-class _LoginInput extends StatelessWidget {
-  const _LoginInput({
-    required this.controller,
-    required this.icon,
-    this.keyboardType,
-    this.obscure = false,
-  });
-  final TextEditingController controller;
-  final IconData icon;
-  final TextInputType? keyboardType;
-  final bool obscure;
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 48,
-    decoration: BoxDecoration(
-      color: TrcPalette.soft,
-      borderRadius: BorderRadius.circular(11),
-      border: Border.all(color: TrcPalette.line),
-    ),
-    child: Row(
+  Widget _buildLogo() {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: const Color(0xFF173E65),
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: const Color(0xFF173E65).withOpacity(.18),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: const Center(
+        child: CustomPaint(
+          size: Size(30, 30),
+          painter: _HardHatPainter(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle() {
+    return Column(
       children: <Widget>[
-        const SizedBox(width: 12),
-        Icon(icon, size: 18, color: const Color(0xFF98A2B3)),
-        const SizedBox(width: 9),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            obscureText: obscure,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: TrcPalette.navy,
-            ),
-            decoration: const InputDecoration(
-              isCollapsed: true,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFE5D0),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: const Text(
+            'BPBD KABUPATEN JEMBER',
+            style: TextStyle(
+              fontSize: 7,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFE66E12),
+              letterSpacing: .5,
             ),
           ),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(height: 10),
+        const Text(
+          'Masuk Tim Lapangan',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF173E65),
+          ),
+        ),
       ],
-    ),
-  );
+    );
+  }
+
+  Widget _buildDescription() {
+    return const Text(
+      'Terima penugasan Pusdalops dan laporkan progres\n'
+      'penanganan dari lapangan.',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 9,
+        height: 1.5,
+        color: Color(0xFF7A899A),
+      ),
+    );
+  }
+
+  Widget _buildLoginCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withOpacity(.08),
+            blurRadius: 20,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AppTextField(
+              label: 'Email',
+              hintText: 'nama@jemberkab.go.id',
+              controller: _email,
+              prefixIcon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              validator: (String? value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Email wajib diisi';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            AppTextField(
+              label: 'Password',
+              hintText: '••••••••••',
+              controller: _password,
+              prefixIcon: Icons.lock_outline_rounded,
+              obscureText: _obscure,
+              suffixIcon: IconButton(
+                onPressed: () {
+                  setState(() {
+                    _obscure = !_obscure;
+                  });
+                },
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 17,
+                  color: const Color(0xFF7E91A5),
+                ),
+              ),
+              validator: (String? value) {
+                if (value == null || value.isEmpty) {
+                  return 'Password wajib diisi';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 5),
+            _buildRememberAndForgot(),
+            const SizedBox(height: 12),
+            _buildLoginButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRememberAndForgot() {
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 25,
+          height: 25,
+          child: Checkbox(
+            value: _remember,
+            onChanged: (bool? value) {
+              setState(() {
+                _remember = value ?? false;
+              });
+            },
+            activeColor: const Color(0xFF173E65),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+            side: const BorderSide(color: Color(0xFFB9C5D1)),
+          ),
+        ),
+        const SizedBox(width: 4),
+        const Expanded(
+          child: Text(
+            'Ingat saya',
+            style: TextStyle(
+              fontSize: 8,
+              color: Color(0xFF69788A),
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: _forgotPassword,
+          child: const Text(
+            'Lupa password?',
+            style: TextStyle(
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFFF7800),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoginButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 42,
+      child: ElevatedButton(
+        onPressed: _login,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF12385F),
+          disabledBackgroundColor: const Color(0xFF8295A9),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(Icons.login_rounded, size: 16),
+            SizedBox(width: 7),
+            Text(
+              'Masuk',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        const Icon(
+          Icons.shield_outlined,
+          size: 11,
+          color: Color(0xFF9AA7B6),
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            'Akses khusus petugas terotorisasi BPBD Kabupaten Jember',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 7,
+              color: Colors.grey.shade500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _HardHatPainter extends CustomPainter {
@@ -393,6 +348,7 @@ class _HardHatPainter extends CustomPainter {
       ..strokeWidth = 1.7
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+
     final Path path = Path()
       ..moveTo(size.width * .08, size.height * .75)
       ..lineTo(size.width * .92, size.height * .75)
@@ -422,6 +378,7 @@ class _HardHatPainter extends CustomPainter {
       ..lineTo(size.width * .42, size.height * .02)
       ..lineTo(size.width * .58, size.height * .02)
       ..lineTo(size.width * .58, size.height * .15);
+
     canvas.drawPath(path, paint);
   }
 
