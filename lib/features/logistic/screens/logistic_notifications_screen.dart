@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/logistic_stock_controller.dart';
 import '../models/logistic_models.dart';
 import '../services/logistic_store.dart';
 import '../widgets/logistic_widgets.dart';
@@ -17,169 +19,275 @@ class LogisticNotificationsScreen extends StatefulWidget {
 class _LogisticNotificationsScreenState
     extends State<LogisticNotificationsScreen> {
   late String _filter;
+  late final LogisticStockController _stockController;
+
   @override
   void initState() {
     super.initState();
     _filter = widget.initialFilter;
+    _stockController = Get.isRegistered<LogisticStockController>()
+        ? Get.find<LogisticStockController>()
+        : Get.put(LogisticStockController());
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: LogisticStore.instance,
-    builder: (context, _) {
-      final store = LogisticStore.instance;
-      final all = store.visibleNotices;
-      final list = all.where((n) {
-        if (_filter == 'all') return true;
-        if (_filter == 'upcoming')
-          return <String>{'critical', 'soon', 'watch'}.contains(n.kind);
-        return n.kind == _filter;
-      }).toList();
-      int count(String type) => all
-          .where(
-            (n) => type == 'all'
-                ? true
-                : type == 'upcoming'
-                ? <String>{'critical', 'soon', 'watch'}.contains(n.kind)
-                : n.kind == type,
-          )
-          .length;
-      final filters = <MapEntry<String, String>>[
-        const MapEntry('all', 'Semua'),
-        const MapEntry('expired', 'Kedaluwarsa'),
-        const MapEntry('critical', 'Kritis'),
-        const MapEntry('soon', 'Segera'),
-        const MapEntry('watch', 'Dipantau'),
-        const MapEntry('low', 'Menipis'),
-        const MapEntry('empty', 'Kosong'),
-      ];
-      return Scaffold(
-        backgroundColor: logisticBg,
-        appBar: LogisticAppBar(
-          title: 'Notifikasi',
-          subtitle: store.unreadCount > 0
-              ? '${store.unreadCount} belum dibaca'
-              : 'Semua sudah dibaca',
-          actions: <Widget>[
-            if (store.unreadCount > 0)
-              IconButton(
-                onPressed: store.markAllNoticesRead,
-                tooltip: 'Tandai semua dibaca',
-                icon: const Icon(Icons.done_all_rounded, color: logisticNavy),
-              ),
-          ],
-        ),
-        body: Column(
-          children: <Widget>[
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(15, 9, 15, 3),
-                children: <Widget>[
-                  if (_filter == 'upcoming')
-                    _NotificationChip(
-                      label: 'Akan kedaluwarsa ✕',
-                      selected: true,
-                      onTap: () => setState(() => _filter = 'all'),
-                    ),
-                  for (final entry in filters) ...<Widget>[
-                    _NotificationChip(
-                      label: '${entry.value} (${count(entry.key)})',
-                      selected: _filter == entry.key,
-                      onTap: () => setState(() => _filter = entry.key),
-                    ),
-                    const SizedBox(width: 7),
-                  ],
-                ],
-              ),
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: LogisticStore.instance,
+      builder: (context, _) {
+        final store = LogisticStore.instance;
+
+        return Obx(() {
+          // Gabungkan notifikasi dari stok riil API
+          final apiNotices = <LogisticNotice>[];
+          for (final stock in _stockController.stocks) {
+            if (stock.totalQtyAvailable <= 0) {
+              apiNotices.add(
+                LogisticNotice(
+                  id: 'api-empty-${stock.id}',
+                  kind: 'empty',
+                  itemId: stock.id.toString(),
+                  warehouseId: 'Gudang Utama',
+                  quantity: 0,
+                  minimum: 10,
+                ),
+              );
+            } else if (stock.totalQtyAvailable <= 10) {
+              apiNotices.add(
+                LogisticNotice(
+                  id: 'api-low-${stock.id}',
+                  kind: 'low',
+                  itemId: stock.id.toString(),
+                  warehouseId: 'Gudang Utama',
+                  quantity: stock.totalQtyAvailable.toInt(),
+                  minimum: 10,
+                ),
+              );
+            }
+          }
+
+          final all = <LogisticNotice>[
+            ...apiNotices,
+            ...store.visibleNotices,
+          ];
+
+          final list = all.where((n) {
+            if (_filter == 'all') return true;
+            if (_filter == 'upcoming') {
+              return <String>{'critical', 'soon', 'watch'}.contains(n.kind);
+            }
+            return n.kind == _filter;
+          }).toList();
+
+          int count(String type) => all
+              .where(
+                (n) => type == 'all'
+                    ? true
+                    : type == 'upcoming'
+                    ? <String>{'critical', 'soon', 'watch'}.contains(n.kind)
+                    : n.kind == type,
+              )
+              .length;
+
+          final filters = <MapEntry<String, String>>[
+            const MapEntry('all', 'Semua'),
+            const MapEntry('empty', 'Kosong'),
+            const MapEntry('low', 'Menipis'),
+            const MapEntry('expired', 'Kedaluwarsa'),
+            const MapEntry('critical', 'Kritis'),
+            const MapEntry('soon', 'Segera'),
+            const MapEntry('watch', 'Dipantau'),
+          ];
+
+          return Scaffold(
+            backgroundColor: logisticBg,
+            appBar: LogisticAppBar(
+              title: 'Notifikasi',
+              subtitle: '${list.length} peringatan stok',
+              actions: <Widget>[
+                IconButton(
+                  onPressed: () {
+                    store.markAllNoticesRead();
+                    _stockController.refreshData();
+                  },
+                  tooltip: 'Segarkan data',
+                  icon: const Icon(Icons.refresh_rounded, color: logisticNavy),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(15, 7, 15, 2),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Ambang: kritis ≤ ${store.criticalDays} hari · segera ≤ ${store.soonDays} hari · dipantau ≤ ${store.watchDays} hari (dapat diubah di Akun).',
-                  style: const TextStyle(
-                    color: logisticMute,
-                    fontSize: 9.5,
-                    height: 1.4,
+            body: Column(
+              children: <Widget>[
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(15, 9, 15, 3),
+                    children: <Widget>[
+                      for (final entry in filters) ...<Widget>[
+                        _NotificationChip(
+                          label: '${entry.value} (${count(entry.key)})',
+                          selected: _filter == entry.key,
+                          onTap: () => setState(() => _filter = entry.key),
+                        ),
+                        const SizedBox(width: 7),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: list.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(25),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              Icons.notifications_off_outlined,
-                              size: 38,
-                              color: logisticMute,
-                            ),
-                            SizedBox(height: 10),
-                            Text(
-                              'Tidak ada notifikasi',
-                              style: TextStyle(
-                                color: logisticNavy,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Tidak ada peringatan untuk kategori ini.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: logisticMute,
-                              ),
-                            ),
-                          ],
-                        ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 7, 15, 2),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Peringatan otomatis berdasarkan stok aktif & batas minimum barang.',
+                      style: const TextStyle(
+                        color: logisticMute,
+                        fontSize: 9.5,
+                        height: 1.4,
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
-                      itemCount: list.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final notice = list[index];
-                        final item = store.itemById(notice.itemId);
-                        if (item == null) return const SizedBox.shrink();
-                        final wasRead = store.isNoticeRead(notice.id);
-                        final detail = _notificationText(notice, item);
-                        },
                     ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
+                  ),
+                ),
+                Expanded(
+                  child: list.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(25),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.notifications_off_outlined,
+                                  size: 38,
+                                  color: logisticMute,
+                                ),
+                                SizedBox(height: 10),
+                                Text(
+                                  'Tidak ada notifikasi',
+                                  style: TextStyle(
+                                    color: logisticNavy,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Tidak ada peringatan untuk kategori ini.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: logisticMute,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final notice = list[index];
 
-  String _notificationText(LogisticNotice n, LogisticItem item) {
-    if (n.kind == 'expired')
-      return 'Batch ${n.batch?.batchCode ?? '—'} sudah kedaluwarsa (${n.batch?.expiry == null ? 'tanggal tidak tersedia' : logisticDate(DateTime.parse(n.batch!.expiry!))}). Sisa ${logisticNumber(n.quantity)} tidak dapat dikeluarkan.';
-    if (n.kind == 'empty')
-      return 'Stok layak pakai habis. Catat penerimaan bila barang sudah diterima.';
-    if (n.kind == 'low')
-      return 'Stok ${logisticNumber(n.quantity)} sudah di bawah atau sama dengan batas minimum ${logisticNumber(n.minimum ?? item.minimum)}.';
-    final days = n.days ?? 0;
-    final when = days < 0
-        ? 'lewat ${-days} hari'
-        : days == 0
-        ? 'hari ini'
-        : '$days hari lagi';
-    return 'Batch ${n.batch?.batchCode ?? '—'} kedaluwarsa ${n.batch?.expiry == null ? '—' : logisticDate(DateTime.parse(n.batch!.expiry!))} · $when. Sisa ${logisticNumber(n.quantity)}.';
+                            // Cek apakah item dari API stocks
+                            final apiItem = _stockController.stocks
+                                .firstWhereOrNull(
+                              (s) => s.id.toString() == notice.itemId,
+                            );
+
+                            final storeItem = store.itemById(notice.itemId);
+                            final itemName = apiItem?.name ??
+                                storeItem?.name ??
+                                'Barang #${notice.itemId}';
+
+                            final detail = notice.kind == 'empty'
+                                ? 'Stok barang kosong (0 tersedia). Segera ajukan pengadaan barang masuk.'
+                                : notice.kind == 'low'
+                                ? 'Sisa stok ${notice.quantity} unit. Sudah mendekati batas minimum stok.'
+                                : 'Peringatan batch kadaluwarsa / pemantauan logistik.';
+
+                            return LogisticCard(
+                              padding: const EdgeInsets.all(12),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LogisticStockScreen(),
+                                  ),
+                                );
+                              },
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    margin: const EdgeInsets.only(top: 5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _noticeDot(notice.kind),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                itemName,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                  color: logisticNavy,
+                                                ),
+                                              ),
+                                            ),
+                                            LogisticBadge(
+                                              notice.label,
+                                              background: _noticeDot(
+                                                notice.kind,
+                                              ).withValues(alpha: 0.15),
+                                              foreground: _noticeDot(
+                                                notice.kind,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          detail,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            color: logisticMute,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        });
+      },
+    );
   }
 
   Color _noticeDot(String kind) {
-    if (kind == 'expired' || kind == 'critical' || kind == 'empty')
+    if (kind == 'expired' || kind == 'critical' || kind == 'empty') {
       return logisticBad;
+    }
     if (kind == 'watch') return logisticWarn;
     return logisticOrange;
   }

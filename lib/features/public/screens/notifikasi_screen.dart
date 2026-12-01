@@ -1,7 +1,28 @@
 import 'package:flutter/material.dart';
 
-class NotifikasiScreen extends StatelessWidget {
+import 'package:flutter/material.dart';
+
+class NotifikasiScreen extends StatefulWidget {
   const NotifikasiScreen({super.key});
+
+  @override
+  State<NotifikasiScreen> createState() => _NotifikasiScreenState();
+}
+
+class _NotifikasiScreenState extends State<NotifikasiScreen> {
+  bool _allRead = false;
+
+  void _markAllAsRead() {
+    setState(() {
+      _allRead = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Semua notifikasi telah ditandai sudah dibaca'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,16 +69,16 @@ class NotifikasiScreen extends StatelessWidget {
                     icon: Icons.warning_amber_rounded,
                     title: 'Pembaruan banjir Sumberbaru',
                     subtitle: 'Status: Dalam Penanganan • 08:35',
-                    badge: 'BARU',
-                    unread: true,
+                    badge: _allRead ? null : 'BARU',
+                    unread: !_allRead,
                   ),
 
                   _buildNotification(
                     icon: Icons.article_outlined,
                     title: 'Berita baru telah terbit',
                     subtitle: 'Simulasi evakuasi Desa Wonosari • 07:20',
-                    badge: 'BARU',
-                    unread: true,
+                    badge: _allRead ? null : 'BARU',
+                    unread: !_allRead,
                   ),
 
                   const SizedBox(height: 14),
@@ -137,11 +158,11 @@ class NotifikasiScreen extends StatelessWidget {
 
         const SizedBox(width: 9),
 
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Notifikasi',
                 style: TextStyle(
                   fontSize: 14,
@@ -149,10 +170,10 @@ class NotifikasiScreen extends StatelessWidget {
                   color: Color(0xFF25344B),
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                '3 pemberitahuan belum dibaca',
-                style: TextStyle(
+                _allRead ? 'Semua notifikasi sudah dibaca' : '3 pemberitahuan belum dibaca',
+                style: const TextStyle(
                   fontSize: 12,
                   color: Color(0xFF8A95A5),
                 ),
@@ -161,20 +182,27 @@ class NotifikasiScreen extends StatelessWidget {
           ),
         ),
 
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: Colors.white,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _markAllAsRead,
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: const Color(0xFFE1E7EE),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: const Color(0xFFE1E7EE),
+                ),
+              ),
+              child: const Icon(
+                Icons.done_all_rounded,
+                size: 17,
+                color: Color(0xFF526278),
+              ),
             ),
-          ),
-          child: const Icon(
-            Icons.done_all_rounded,
-            size: 17,
-            color: Color(0xFF526278),
           ),
         ),
       ],
@@ -347,7 +375,7 @@ class NotifikasiScreen extends StatelessWidget {
       width: double.infinity,
       height: 38,
       child: ElevatedButton.icon(
-        onPressed: () {},
+        onPressed: _markAllAsRead,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFF671F),
           foregroundColor: Colors.white,

@@ -61,7 +61,7 @@ class _PusdalopDetailScreenState extends State<PusdalopDetailScreen> {
           ResponseTeamSection(
             team: detail.responseTeam,
             onEditTap: () => _controller.onChangeTeamTap(context),
-            onCallCommanderTap: _controller.onCallCommanderTap,
+            onCallCommanderTap: () => _controller.onCallCommanderTap(),
           ),
         ],
       ),
@@ -71,7 +71,7 @@ class _PusdalopDetailScreenState extends State<PusdalopDetailScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: DetailBottomActions(
             onHistoryTap: () => _controller.onHistoryTap(context),
-            onMapTap: _controller.onMapTap,
+            onMapTap: () => _controller.onMapTap(),
           ),
         ),
       ),

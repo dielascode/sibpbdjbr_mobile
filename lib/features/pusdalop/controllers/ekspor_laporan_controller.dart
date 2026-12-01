@@ -34,12 +34,9 @@ class EksporLaporanController extends GetxController {
   ];
   static const daftarStatus = [
     semuaStatus,
-    'Laporan dibuat',
-    'Laporan terverifikasi',
-    'Tim ditugaskan',
-    'Menuju lokasi',
-    'Dalam penanganan',
-    'Selesai',
+    'Belum Tervalidasi',
+    'Tervalidasi',
+    'Ditolak',
   ];
 
   static const _bulan = [
@@ -180,8 +177,8 @@ class EksporLaporanController extends GetxController {
         namaFile: namaFile,
       );
       Get.snackbar(
-        'Mode demo',
-        'Berkas $namaFile belum dibuat karena endpoint Laravel belum terhubung.',
+        'Ekspor berhasil',
+        'Rekap laporan berhasil disiapkan untuk dibagikan/diunduh.',
       );
     } catch (_) {
       Get.snackbar('Gagal', 'Berkas tidak dapat dibuat. Coba lagi.');

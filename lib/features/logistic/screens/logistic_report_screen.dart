@@ -1,7 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../controllers/logistic_incoming_controller.dart';
+import '../controllers/logistic_outgoing_controller.dart';
+import '../controllers/logistic_stock_controller.dart';
 import '../models/logistic_models.dart';
-import '../services/logistic_store.dart';
 import '../widgets/logistic_widgets.dart';
 
 class LogisticReportScreen extends StatefulWidget {
@@ -15,70 +21,193 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
   late int _month;
   String _warehouse = 'all';
 
+  late final LogisticIncomingController _incomingController;
+  late final LogisticOutgoingController _outgoingController;
+  late final LogisticStockController _stockController;
+
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
     _year = now.year;
     _month = now.month;
+    _incomingController = Get.isRegistered<LogisticIncomingController>()
+        ? Get.find<LogisticIncomingController>()
+        : Get.put(LogisticIncomingController());
+    _outgoingController = Get.isRegistered<LogisticOutgoingController>()
+        ? Get.find<LogisticOutgoingController>()
+        : Get.put(LogisticOutgoingController());
+    _stockController = Get.isRegistered<LogisticStockController>()
+        ? Get.find<LogisticStockController>()
+        : Get.put(LogisticStockController());
+  }
+
+  String _txDate(Map<String, dynamic> row) =>
+      (row['date'] ?? row['transaction_date'] ?? row['created_at'] ?? row['tanggal'] ?? '')
+          .toString()
+          .split('T')
+          .first;
+
+  String _txWarehouse(Map<String, dynamic> row) =>
+      (row['warehouse_name'] ?? row['warehouse'] ?? row['gudang'] ?? 'Gudang').toString();
+
+  Future<void> _exportCsv(
+    BuildContext context,
+    List<Map<String, dynamic>> incoming,
+    List<Map<String, dynamic>> outgoing,
+  ) async {
+    if (incoming.isEmpty && outgoing.isEmpty) {
+      logisticMessage(context, 'Tidak ada transaksi untuk diekspor pada periode ini.');
+      return;
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln('Jenis,Nomor,Tanggal,Gudang,Sumber/Penerima,Keterangan');
+    String esc(dynamic v) =>
+        '"${(v ?? '').toString().replaceAll('"', '""').replaceAll('\n', ' ')}"';
+
+    for (final tx in incoming) {
+      buffer.writeln([
+        esc('Masuk'),
+        esc(tx['number'] ?? tx['transaction_number'] ?? tx['code'] ?? tx['id']),
+        esc(_txDate(tx)),
+        esc(_txWarehouse(tx)),
+        esc(tx['source_name'] ?? tx['source'] ?? '-'),
+        esc(tx['description'] ?? tx['note'] ?? ''),
+      ].join(','));
+    }
+
+    for (final tx in outgoing) {
+      buffer.writeln([
+        esc('Keluar'),
+        esc(tx['number'] ?? tx['transaction_number'] ?? tx['code'] ?? tx['id']),
+        esc(_txDate(tx)),
+        esc(_txWarehouse(tx)),
+        esc(tx['recipient'] ?? tx['recipient_name'] ?? '-'),
+        esc(tx['description'] ?? tx['note'] ?? ''),
+      ].join(','));
+    }
+
+    final fileName = 'Laporan_Logistik_${logisticMonths[_month - 1]}_$_year.csv';
+    final bytes = Uint8List.fromList(utf8.encode(buffer.toString()));
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, name: fileName, mimeType: 'text/csv')],
+          subject: 'Laporan Bulanan Logistik BPBD Jember',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        logisticMessage(context, 'Gagal mengekspor: $e');
+      }
+    }
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: LogisticStore.instance,
-    builder: (context, _) {
-      final store = LogisticStore.instance;
+  Widget build(BuildContext context) => Obx(() {
       final now = DateTime.now();
       final start = DateTime(_year, _month, 1);
       final end = DateTime(_year, _month + 1, 0);
       final periodEnd = (_year == now.year && _month == now.month) ? now : end;
       final startKey = logisticDateKey(start);
       final endKey = logisticDateKey(periodEnd);
-      final txs =
-          store.transactions
-              .where(
-                (t) =>
-                    t.date.compareTo(startKey) >= 0 &&
-                    t.date.compareTo(endKey) <= 0 &&
-                    (_warehouse == 'all' || t.warehouseId == _warehouse),
-              )
-              .toList()
-            ..sort(
-              (a, b) => '${b.date}${b.time}'.compareTo('${a.date}${a.time}'),
-            );
-      final incoming = txs.where((t) => t.isIncoming).toList();
-      final outgoing = txs.where((t) => !t.isIncoming).toList();
-      final rows = <_ReportItemRow>[];
-      for (final item in store.items) {
-        var qtyIn = 0;
-        var qtyOut = 0;
+
+      final warehouses = <String>{
+        ..._incomingController.transactions.map(_txWarehouse),
+        ..._outgoingController.transactions.map(_txWarehouse),
+      }.where((w) => w.isNotEmpty).toList()
+        ..sort();
+
+      bool inPeriodAndWarehouse(Map<String, dynamic> tx) {
+        final d = _txDate(tx);
+        final matchDate = d.compareTo(startKey) >= 0 && d.compareTo(endKey) <= 0;
+        final matchWh = _warehouse == 'all' || _txWarehouse(tx) == _warehouse;
+        return matchDate && matchWh;
+      }
+
+      final incoming = _incomingController.transactions
+          .where(inPeriodAndWarehouse)
+          .toList()
+        ..sort((a, b) => _txDate(b).compareTo(_txDate(a)));
+      final outgoing = _outgoingController.transactions
+          .where(inPeriodAndWarehouse)
+          .toList()
+        ..sort((a, b) => _txDate(b).compareTo(_txDate(a)));
+
+      final Map<String, ({String unit, int incoming, int outgoing})> itemSummary = {};
+      void collectLines(List<Map<String, dynamic>> txs, bool isIn) {
         for (final tx in txs) {
-          for (final line in tx.lines.where((l) => l.itemId == item.id)) {
-            if (tx.isIncoming) {
-              qtyIn += line.quantity;
-            } else {
-              qtyOut += line.quantity;
+          final lines = tx['lines'] ?? tx['details'] ?? tx['items'];
+          if (lines is List) {
+            for (final line in lines) {
+              if (line is Map) {
+                final itemMap = line['item'];
+                final name = (line['item_name'] ??
+                        line['name'] ??
+                        (itemMap is Map ? itemMap['name'] : null) ??
+                        'Barang')
+                    .toString();
+                final unit = (line['unit_name'] ??
+                        line['unit'] ??
+                        (itemMap is Map ? itemMap['unit_name'] : null) ??
+                        'Unit')
+                    .toString();
+                final qty = (double.tryParse('${line['qty'] ?? line['quantity'] ?? 0}') ?? 0).round();
+                final prev = itemSummary[name] ?? (unit: unit, incoming: 0, outgoing: 0);
+                itemSummary[name] = (
+                  unit: prev.unit,
+                  incoming: prev.incoming + (isIn ? qty : 0),
+                  outgoing: prev.outgoing + (isIn ? 0 : qty),
+                );
+              }
             }
           }
         }
-        if (qtyIn > 0 || qtyOut > 0)
-          rows.add(
-            _ReportItemRow(item: item, incoming: qtyIn, outgoing: qtyOut),
-          );
       }
+
+      collectLines(incoming, true);
+      collectLines(outgoing, false);
+
+      final rows = itemSummary.entries
+          .map(
+            (e) => _ReportItemRow(
+              item: LogisticItem(
+                id: e.key,
+                code: '',
+                name: e.key,
+                category: '',
+                description: '',
+                unit: e.value.unit,
+                minimum: 0,
+                hasExpiry: false,
+              ),
+              incoming: e.value.incoming,
+              outgoing: e.value.outgoing,
+            ),
+          )
+          .toList();
+
       final bySource = <String, int>{};
       final byRecipient = <String, int>{};
       final byOfficer = <String, int>{};
       for (final tx in incoming) {
-        bySource[tx.sourceLabel] = (bySource[tx.sourceLabel] ?? 0) + 1;
+        final src = (tx['source_name'] ?? tx['source'] ?? 'Sumber lain').toString();
+        bySource[src] = (bySource[src] ?? 0) + 1;
       }
       for (final tx in outgoing) {
-        final key = '${tx.recipient ?? '—'} — ${tx.organization ?? '—'}';
-        byRecipient[key] = (byRecipient[key] ?? 0) + 1;
+        final rec = (tx['recipient'] ?? tx['recipient_name'] ?? 'Penerima').toString();
+        byRecipient[rec] = (byRecipient[rec] ?? 0) + 1;
       }
-      for (final tx in txs) {
-        byOfficer[tx.officer] = (byOfficer[tx.officer] ?? 0) + 1;
+      for (final tx in [...incoming, ...outgoing]) {
+        final off = (tx['officer_name'] ?? tx['user_name'] ?? tx['created_by'] ?? 'Petugas').toString();
+        byOfficer[off] = (byOfficer[off] ?? 0) + 1;
       }
+
+      int totalLines(List<Map<String, dynamic>> txs) => txs.fold<int>(0, (sum, tx) {
+        final lines = tx['lines'] ?? tx['details'] ?? tx['items'];
+        return sum + (lines is List ? lines.length : 1);
+      });
       return Scaffold(
         backgroundColor: logisticBg,
         appBar: const LogisticAppBar(
@@ -147,16 +276,16 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
                   const SizedBox(height: 12),
                   LogisticDropdown<String>(
                     label: 'Gudang',
-                    value: _warehouse,
+                    value: _warehouse == 'all' || warehouses.contains(_warehouse) ? _warehouse : 'all',
                     items: <DropdownMenuItem<String>>[
                       const DropdownMenuItem(
                         value: 'all',
                         child: Text('Semua gudang'),
                       ),
-                      ...logisticWarehouses.entries.map(
-                        (e) => DropdownMenuItem(
-                          value: e.key,
-                          child: Text(e.value),
+                      ...warehouses.map(
+                        (w) => DropdownMenuItem(
+                          value: w,
+                          child: Text(w),
                         ),
                       ),
                     ],
@@ -164,7 +293,7 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Periode: 1–${periodEnd.day} ${logisticMonths[_month - 1]} $_year',
+                    'Periode: 1–${periodEnd.day} ${logisticMonths[_month - 1]} $_year · ${_stockController.stocks.length} jenis barang aktif',
                     style: const TextStyle(
                       color: logisticMute,
                       fontSize: 10,
@@ -181,10 +310,7 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
                   child: _ReportCountCard(
                     title: 'Transaksi masuk',
                     count: incoming.length,
-                    amount: incoming.fold<int>(
-                      0,
-                      (sum, tx) => sum + tx.lines.length,
-                    ),
+                    amount: totalLines(incoming),
                     color: logisticNavy,
                     icon: Icons.south_west_rounded,
                     onTap: () {},
@@ -195,10 +321,7 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
                   child: _ReportCountCard(
                     title: 'Transaksi keluar',
                     count: outgoing.length,
-                    amount: outgoing.fold<int>(
-                      0,
-                      (sum, tx) => sum + tx.lines.length,
-                    ),
+                    amount: totalLines(outgoing),
                     color: logisticOrange,
                     icon: Icons.north_east_rounded,
                     onTap: () {},
@@ -357,7 +480,7 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
                   SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      'Laporan ini merupakan rekap prototipe berbasis data contoh yang tersimpan sementara di aplikasi. Ekspor PDF/Excel dan sinkronisasi server belum diaktifkan.',
+                      'Laporan bulanan logistik tersinkronisasi dengan data penerimaan dan penyaluran barang BPBD Kabupaten Jember.',
                       style: TextStyle(
                         fontSize: 10.5,
                         color: logisticWarn,
@@ -374,24 +497,9 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
               children: <Widget>[
                 Expanded(
                   child: LogisticPrimaryButton(
-                    label: 'Ekspor PDF',
-                    icon: Icons.picture_as_pdf_outlined,
-                    outline: true,
-                    onPressed: () => logisticMessage(
-                      context,
-                      'Ekspor PDF belum dikonfigurasi pada prototype ini.',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: LogisticPrimaryButton(
-                    label: 'Ekspor Excel',
+                    label: 'Ekspor CSV / Excel',
                     icon: Icons.table_chart_outlined,
-                    onPressed: () => logisticMessage(
-                      context,
-                      'Ekspor Excel belum dikonfigurasi pada prototype ini.',
-                    ),
+                    onPressed: () => _exportCsv(context, incoming, outgoing),
                   ),
                 ),
               ],
@@ -399,8 +507,7 @@ class _LogisticReportScreenState extends State<LogisticReportScreen> {
           ],
         ),
       );
-    },
-  );
+    });
 }
 
 class _ReportItemRow {

@@ -67,7 +67,10 @@ class _LogisticStockScreenState extends State<LogisticStockScreen> {
 
       final rows = allRows.where((item) {
         final matchStatus = _status == 'all' ||
-            (_status == 'empty' && item.totalQtyAvailable <= 0);
+            (_status == 'empty' && item.totalQtyAvailable <= 0) ||
+            (_status == 'low' &&
+                item.totalQtyAvailable > 0 &&
+                item.totalQtyAvailable <= 10);
 
         final matchCategory =
             _category == 'all' || item.categoryName == _category;

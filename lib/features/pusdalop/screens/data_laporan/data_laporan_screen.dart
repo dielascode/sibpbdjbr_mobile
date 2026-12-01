@@ -53,7 +53,7 @@ class _DataLaporanScreenState extends State<DataLaporanScreen> {
               children: [
                 DataLaporanHeader(
                   title: 'Laporan Bencana',
-                  subtitle: '40 laporan • September 2026',
+                  subtitle: '${todayList.length + yesterdayList.length} laporan terdaftar',
                   onSearchIconTap: () => _searchFocusNode.requestFocus(),
                 ),
                 const SizedBox(height: 16),

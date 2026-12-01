@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'notifikasi_screen.dart';
 import 'profil_detail_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
+
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,14 +82,14 @@ class ProfilScreen extends StatelessWidget {
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Kantor',
                     subtitle: 'Jl. Danau Toba No. 16, Jember',
-                    onTap: () {},
+                    onTap: () => _launchUrl('https://maps.google.com/?q=BPBD+Kabupaten+Jember'),
                   ),
 
                   _buildMenuCard(
                     icon: Icons.phone_outlined,
                     title: 'Kontak darurat',
                     subtitle: '112 • (0331) 321885',
-                    onTap: () {},
+                    onTap: () => _launchUrl('tel:112'),
                   ),
 
                   const SizedBox(height: 12),
@@ -101,7 +109,7 @@ class ProfilScreen extends StatelessWidget {
                     icon: Icons.notifications_none_rounded,
                     title: 'Notifikasi',
                     subtitle: 'Peringatan dan informasi terbaru',
-                    trailing: _buildNewBadge('3 BARU'),
+                    trailing: _buildNewBadge('AKTIF'),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -137,8 +145,15 @@ class ProfilScreen extends StatelessWidget {
         ),
 
         _iconButton(
-          icon: Icons.settings_outlined,
-          onTap: () {},
+          icon: Icons.info_outline_rounded,
+          onTap: () {
+            showAboutDialog(
+              context: context,
+              applicationName: 'SIBPBD Jember Mobile',
+              applicationVersion: '1.0.0',
+              applicationLegalese: '© 2026 BPBD Kabupaten Jember',
+            );
+          },
         ),
       ],
     );

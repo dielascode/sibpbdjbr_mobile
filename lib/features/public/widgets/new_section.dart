@@ -1,111 +1,108 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../controllers/public_controller.dart';
+import '../models/public_models.dart';
 
 class NewsSection extends StatelessWidget {
   const NewsSection({super.key});
 
-  static const List<Map<String, dynamic>> news = [
-    {
-      'category': 'MITIGASI',
-      'date': '18 Mei 2024',
-      'location': 'Kec. Puger',
-      'title': 'BPBD Jember Gelar Simulasi Gempa Megathrust di Pesisir...',
-      'image': 'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800',
-      'read': 'Dibaca 1.4k kali',
-    },
-    {
-      'category': 'TANGGAP DARURAT',
-      'date': '17 Mei 2024',
-      'location': 'Kec. Sumbersari',
-      'title': 'Distribusi Logistik Bantuan untuk Warga Terdampak Angin Puting...',
-      'image': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=800',
-      'read': 'Dibaca 980 kali',
-    },
-    {
-      'category': 'INFRASTRUKTUR',
-      'date': '15 Mei 2024',
-      'location': 'Kec. Silo',
-      'title': 'Uji Coba 4 Sensor Pergerakan Tanah Baru di Wilayah Rawan...',
-      'image': 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
-      'read': 'Dibaca 2.1k kali',
-    },
-  ];
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Berita BPBD',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF25344B),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/berita');
-              },
-              child: const Text(
-                'Lihat semua',
+    final controller = Get.isRegistered<PublicController>()
+        ? Get.find<PublicController>()
+        : null;
+
+    if (controller == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Obx(() {
+      final latestNews = controller.homeData.value?.latestNews ?? [];
+      final isLoading = controller.isHomeLoading.value && latestNews.isEmpty;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Berita BPBD',
                 style: TextStyle(
-                  color: Color(0xFFFF7800),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF25344B),
                 ),
               ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/berita');
+                },
+                child: const Text(
+                  'Lihat semua',
+                  style: TextStyle(
+                    color: Color(0xFFFF7800),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 4),
+
+          if (isLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else if (latestNews.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE6EBF1)),
+              ),
+              child: const Text(
+                'Belum ada berita terbaru.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8A95A5)),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: latestNews.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = latestNews[index];
+                return _NewsCard(item: item);
+              },
             ),
-          ],
-        ),
-
-        const SizedBox(height: 4),
-
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: news.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final item = news[index];
-
-            return _NewsCard(
-              category: item['category'],
-              date: item['date'],
-              location: item['location'],
-              title: item['title'],
-              image: item['image'],
-              read: item['read'],
-            );
-          },
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 }
 
 class _NewsCard extends StatelessWidget {
-  final String category;
-  final String date;
-  final String location;
-  final String title;
-  final String image;
-  final String read;
+  final PublicNews item;
 
-  const _NewsCard({
-    required this.category,
-    required this.date,
-    required this.location,
-    required this.title,
-    required this.image,
-    required this.read,
-  });
+  const _NewsCard({required this.item});
 
   @override
   Widget build(BuildContext context) {
+    final image = item.imageUrl ??
+        'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=800';
+
+    final category = item.category ?? 'INFORMASI';
+    final date = item.dateLabel ?? 'Terbaru';
+
     return InkWell(
       borderRadius: BorderRadius.circular(9),
       onTap: () {
@@ -113,9 +110,13 @@ class _NewsCard extends StatelessWidget {
           context,
           '/berita/detail',
           arguments: {
-            'title': title,
+            'id': item.id,
+            'title': item.title,
             'image': image,
             'category': category,
+            'date': date,
+            'description': item.description ?? item.excerpt,
+            'author': item.author,
           },
         );
       },
@@ -137,7 +138,7 @@ class _NewsCard extends StatelessWidget {
                 width: 75,
                 height: 82,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
+                errorBuilder: (context, error, stackTrace) {
                   return Container(
                     width: 75,
                     height: 82,
@@ -158,9 +159,9 @@ class _NewsCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$date • $location',
+                    '$date • $category',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       color: Color(0xFF8A95A5),
                     ),
                   ),
@@ -168,11 +169,11 @@ class _NewsCard extends StatelessWidget {
                   const SizedBox(height: 4),
 
                   Text(
-                    title,
+                    item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                       height: 1.3,
                       color: Color(0xFF26364E),
@@ -181,17 +182,10 @@ class _NewsCard extends StatelessWidget {
 
                   const SizedBox(height: 5),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
-                        read,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF9AA4B2),
-                        ),
-                      ),
-                      const Text(
                         'Baca ›',
                         style: TextStyle(
                           fontSize: 10,

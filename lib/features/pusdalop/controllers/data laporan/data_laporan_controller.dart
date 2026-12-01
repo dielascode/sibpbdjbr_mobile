@@ -3,16 +3,21 @@ import 'package:get/get.dart';
 
 import '../../models/data_laporan/laporan_item_model.dart';
 import '../../screens/ekspor_laporan_screen.dart';
+import '../../services/pusdalop_service.dart';
 
 class DataLaporanController extends ChangeNotifier {
+  final PusdalopService _service = PusdalopService();
+
   String _selectedStatusFilter = 'Semua';
   String _selectedSubdistrict = 'Semua kecamatan';
   String _searchQuery = '';
+  bool isLoading = false;
+  String? errorMessage;
 
   String get selectedStatusFilter => _selectedStatusFilter;
   String get selectedSubdistrict => _selectedSubdistrict;
 
-  final List<String> subdistricts = const [
+  final List<String> subdistricts = [
     'Semua kecamatan',
     'Sumberbaru',
     'Panti',
@@ -22,68 +27,82 @@ class DataLaporanController extends ChangeNotifier {
     'Kaliwates',
   ];
 
-  final List<LaporanItemModel> _allReports = const [
-    LaporanItemModel(
-      reportCode: 'LP-260930-018',
-      disasterType: 'Banjir',
-      subdistrict: 'Sumberbaru',
-      village: 'Desa Yosorati',
-      reportedTime: '08:35 WIB',
-      dayGroup: 'Hari ini',
-      statusType: LaporanStatusType.baru,
-      icon: Icons.water_rounded,
-    ),
-    LaporanItemModel(
-      reportCode: 'LP-260930-017',
-      disasterType: 'Longsor',
-      subdistrict: 'Panti',
-      village: 'Desa Kemiri',
-      reportedTime: '07:50 WIB',
-      dayGroup: 'Hari ini',
-      statusType: LaporanStatusType.baru,
-      icon: Icons.terrain_rounded,
-    ),
-    LaporanItemModel(
-      reportCode: 'LP-260930-012',
-      disasterType: 'Angin kencang',
-      subdistrict: 'Ambulu',
-      village: 'Desa Sabrang',
-      reportedTime: '06:20 WIB',
-      dayGroup: 'Hari ini',
-      statusType: LaporanStatusType.menuju,
-      icon: Icons.air_rounded,
-    ),
-    LaporanItemModel(
-      reportCode: 'LP-260930-009',
-      disasterType: 'Kebakaran lahan',
-      subdistrict: 'Patrang',
-      village: 'Kel. Bintoro',
-      reportedTime: '01:42 WIB',
-      dayGroup: 'Hari ini',
-      statusType: LaporanStatusType.ditangani,
-      icon: Icons.local_fire_department_outlined,
-    ),
-    LaporanItemModel(
-      reportCode: 'LP-260929-033',
-      disasterType: 'Rumah roboh',
-      subdistrict: 'Jenggawah',
-      village: 'Desa Jatimulyo',
-      reportedTime: '16:05 WIB',
-      dayGroup: 'Kemarin',
-      statusType: LaporanStatusType.selesai,
-      icon: Icons.home_outlined,
-    ),
-    LaporanItemModel(
-      reportCode: 'LP-260929-028',
-      disasterType: 'Pohon tumbang',
-      subdistrict: 'Kaliwates',
-      village: 'Kel. Sempusari',
-      reportedTime: '13:18 WIB',
-      dayGroup: 'Kemarin',
-      statusType: LaporanStatusType.selesai,
-      icon: Icons.notifications_none_rounded,
-    ),
-  ];
+  final List<LaporanItemModel> _allReports = [];
+
+  DataLaporanController() {
+    fetchReports();
+  }
+
+  Future<void> fetchReports() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _service.getReports(perPage: 100);
+      final dataField = response['data'];
+      final rawList = dataField is Map ? dataField['data'] : dataField;
+
+      _allReports.clear();
+      final dynamicSubdistricts = <String>{'Semua kecamatan'};
+
+      if (rawList is List) {
+        for (final item in rawList) {
+          if (item is Map) {
+            final id = item['id']?.toString() ?? '';
+            final incidentName = item['incident_name']?.toString() ?? 'Bencana';
+            final subdistrict = item['subdistrict_name']?.toString() ?? '-';
+            final village = item['village_name']?.toString() ?? '-';
+            final date = item['date']?.toString() ?? '';
+            final statusVal = item['validation_status']?.toString();
+
+            if (subdistrict.isNotEmpty && subdistrict != '-') {
+              dynamicSubdistricts.add(subdistrict);
+            }
+
+            final statusType = switch (statusVal) {
+              'approved' => LaporanStatusType.selesai,
+              'pending' => LaporanStatusType.baru,
+              _ => LaporanStatusType.ditangani,
+            };
+
+            final icon = switch (incidentName.toLowerCase()) {
+              String s when s.contains('banjir') => Icons.water_rounded,
+              String s when s.contains('longsor') => Icons.terrain_rounded,
+              String s when s.contains('angin') => Icons.air_rounded,
+              String s when s.contains('kebakaran') => Icons.local_fire_department_outlined,
+              String s when s.contains('roboh') => Icons.home_outlined,
+              _ => Icons.warning_amber_rounded,
+            };
+
+            _allReports.add(
+              LaporanItemModel(
+                reportCode: 'LP-$id',
+                disasterType: incidentName,
+                subdistrict: subdistrict,
+                village: village,
+                reportedTime: date,
+                dayGroup: 'Laporan',
+                statusType: statusType,
+                icon: icon,
+              ),
+            );
+          }
+        }
+      }
+
+      if (dynamicSubdistricts.length > 1) {
+        subdistricts
+          ..clear()
+          ..addAll(dynamicSubdistricts);
+      }
+    } catch (e) {
+      errorMessage = e.toString();
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
 
   List<LaporanItemModel> get filteredReports {
     return _allReports.where((item) {
@@ -112,11 +131,9 @@ class DataLaporanController extends ChangeNotifier {
     }).toList();
   }
 
-  List<LaporanItemModel> get todayReports =>
-      filteredReports.where((item) => item.dayGroup == 'Hari ini').toList();
+  List<LaporanItemModel> get todayReports => filteredReports;
 
-  List<LaporanItemModel> get yesterdayReports =>
-      filteredReports.where((item) => item.dayGroup == 'Kemarin').toList();
+  List<LaporanItemModel> get yesterdayReports => const [];
 
   void setStatusFilter(String filter) {
     if (_selectedStatusFilter == filter) return;

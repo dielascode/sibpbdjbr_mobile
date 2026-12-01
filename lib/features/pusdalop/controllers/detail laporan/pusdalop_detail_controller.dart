@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/data_laporan/laporan_item_model.dart';
 import '../../models/detail laporan/pusdalop_detail_model.dart';
@@ -109,8 +110,12 @@ class PusdalopDetailController extends ChangeNotifier {
     debugPrint('Buka modal/halaman Ubah Tim Penanganan');
   }
 
-  void onCallCommanderTap() {
-    debugPrint('Menghubungi komandan: ${_detail.responseTeam.commanderPhone}');
+  Future<void> onCallCommanderTap() async {
+    final phone = _detail.responseTeam.commanderPhone.replaceAll(RegExp(r'\D'), '');
+    final uri = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
   }
 
   void onHistoryTap(BuildContext context) {
@@ -121,7 +126,11 @@ class PusdalopDetailController extends ChangeNotifier {
     );
   }
 
-  void onMapTap() {
-    debugPrint('Buka Peta Lokasi TKP: ${_detail.locationText}');
+  Future<void> onMapTap() async {
+    final query = Uri.encodeComponent('${_detail.locationText}, Jember');
+    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 }

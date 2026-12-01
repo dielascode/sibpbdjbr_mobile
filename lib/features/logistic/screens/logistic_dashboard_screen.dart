@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/logistic_auth_controller.dart';
 import '../controllers/logistic_stock_controller.dart';
 import '../controllers/logistic_incoming_controller.dart';
 import '../controllers/logistic_outgoing_controller.dart';
@@ -40,19 +41,30 @@ class LogisticDashboardScreen extends StatelessWidget {
           .where((row) => _dashboardDate(row).startsWith(monthKey)).length;
       final outCount = outgoingController.transactions
           .where((row) => _dashboardDate(row).startsWith(monthKey)).length;
-      final activeItems = stockController.stocks
-          .where((item) => item.isActive).length;
-      final emptyCount = stockController.stocks
-          .where((item) => item.totalQtyAvailable <= 0).length;
-      // API stok belum menyediakan minimum stok / batch kedaluwarsa.
-      final lowCount = 0;
-      final expiredCount = 0;
-      final criticalCount = 0;
-      final upcomingCount = 0;
-      final alerts = <dynamic>[];
+      final activeItems = stockController.totalItems > 0
+          ? stockController.totalItems
+          : stockController.stocks.where((item) => item.isActive).length;
+      final emptyItems = stockController.stocks
+          .where((item) => item.totalQtyAvailable <= 0)
+          .toList();
+      final lowItems = stockController.stocks
+          .where((item) =>
+              item.totalQtyAvailable > 0 && item.totalQtyAvailable <= 10)
+          .toList();
+      final emptyCount = emptyItems.length;
+      final lowCount = lowItems.length;
+      final totalBatches = stockController.totalBatches;
+      final totalAvailable = stockController.totalAvailable.round();
+      final alertCount = emptyCount + lowCount;
+      final officerName = Get.isRegistered<LogisticAuthController>()
+          ? (Get.find<LogisticAuthController>().user['name']?.toString() ??
+              'Petugas')
+          : 'Petugas';
       final recent = <Map<String, dynamic>>[
-        ...incomingController.transactions.map((row) => {...row, '_dashboard_type': 'in'}),
-        ...outgoingController.transactions.map((row) => {...row, '_dashboard_type': 'out'}),
+        ...incomingController.transactions
+            .map((row) => {...row, '_dashboard_type': 'in'}),
+        ...outgoingController.transactions
+            .map((row) => {...row, '_dashboard_type': 'out'}),
       ]..sort((a, b) => _dashboardDate(b).compareTo(_dashboardDate(a)));
       final hour = today.hour;
       final greeting = hour < 11
@@ -129,13 +141,13 @@ class LogisticDashboardScreen extends StatelessWidget {
                                   size: 25,
                                 ),
                               ),
-                              if (false)
+                              if (alertCount > 0)
                                 Positioned(
                                   right: 5,
                                   top: 4,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
+                                      horizontal: 5,
                                       vertical: 2,
                                     ),
                                     decoration: const BoxDecoration(
@@ -143,7 +155,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: Text(
-                                      '0',
+                                      '$alertCount',
                                       style: const TextStyle(
                                         fontSize: 8,
                                         color: logisticNavy,
@@ -158,7 +170,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        '$greeting, Dewi',
+                        '$greeting, $officerName',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 11,
@@ -215,7 +227,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate(<Widget>[
-                    if (expiredCount + criticalCount + emptyCount > 0)
+                    if (alertCount > 0)
                       InkWell(
                         onTap: () =>
                             _open(context, const LogisticNotificationsScreen()),
@@ -255,7 +267,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      '${expiredCount > 0 ? '$expiredCount batch kedaluwarsa' : ''}${expiredCount > 0 && criticalCount > 0 ? ' · ' : ''}${criticalCount > 0 ? '$criticalCount batch kritis' : ''}${(expiredCount + criticalCount > 0 && emptyCount > 0) ? ' · ' : ''}${emptyCount > 0 ? '$emptyCount stok kosong' : ''}',
+                                      '${emptyCount > 0 ? '$emptyCount stok kosong' : ''}${emptyCount > 0 && lowCount > 0 ? ' · ' : ''}${lowCount > 0 ? '$lowCount stok menipis' : ''}',
                                       style: const TextStyle(
                                         color: logisticNavy,
                                         fontSize: 10.5,
@@ -402,32 +414,28 @@ class LogisticDashboardScreen extends StatelessWidget {
                       children: <Widget>[
                         Expanded(
                           child: _AlertMetric(
-                            count: upcomingCount,
-                            label: 'Batch akan kedaluwarsa',
-                            icon: Icons.timer_outlined,
-                            color: logisticWarn50,
-                            iconColor: logisticWarn,
+                            count: totalBatches,
+                            label: 'Total batch aktif',
+                            icon: Icons.layers_outlined,
+                            color: logisticNavy100,
+                            iconColor: logisticNavy,
                             onTap: () => _open(
                               context,
-                              const LogisticNotificationsScreen(
-                                initialFilter: 'upcoming',
-                              ),
+                              const LogisticStockScreen(),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _AlertMetric(
-                            count: expiredCount,
-                            label: 'Batch kedaluwarsa',
-                            icon: Icons.event_busy_outlined,
-                            color: logisticBad50,
-                            iconColor: logisticBad,
+                            count: totalAvailable,
+                            label: 'Total unit tersedia',
+                            icon: Icons.inventory_outlined,
+                            color: logisticOk50,
+                            iconColor: logisticOk,
                             onTap: () => _open(
                               context,
-                              const LogisticNotificationsScreen(
-                                initialFilter: 'expired',
-                              ),
+                              const LogisticStockScreen(),
                             ),
                           ),
                         ),
@@ -439,13 +447,93 @@ class LogisticDashboardScreen extends StatelessWidget {
                       onAction: () =>
                           _open(context, const LogisticNotificationsScreen()),
                     ),
-                    if (alerts.isEmpty)
+                    if (alertCount == 0)
                       const LogisticCard(
                         child: Text(
                           'Tidak ada peringatan stok saat ini.',
                           style: TextStyle(color: logisticMute, fontSize: 12),
                         ),
-                      ),
+                      )
+                    else
+                      ...[...emptyItems, ...lowItems].take(3).map((item) {
+                        final isEmpty = item.totalQtyAvailable <= 0;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: LogisticCard(
+                            padding: const EdgeInsets.all(12),
+                            onTap: () => _open(
+                              context,
+                              LogisticStockScreen(
+                                initialStatus: isEmpty ? 'empty' : 'low',
+                              ),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: isEmpty
+                                        ? logisticBad50
+                                        : logisticOrange50,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    isEmpty
+                                        ? Icons.error_outline_rounded
+                                        : Icons.trending_down_rounded,
+                                    size: 18,
+                                    color: isEmpty
+                                        ? logisticBad
+                                        : const Color(0xFFA84D00),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        item.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: logisticNavy,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        isEmpty
+                                            ? 'Stok habis (${item.itemCode})'
+                                            : 'Sisa ${logisticNumber(item.totalQtyAvailable)} ${item.unitName}',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: isEmpty
+                                              ? logisticBad
+                                              : logisticMute,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                LogisticBadge(
+                                  isEmpty ? 'Kosong' : 'Menipis',
+                                  background: isEmpty
+                                      ? logisticBad50
+                                      : logisticOrange50,
+                                  foreground: isEmpty
+                                      ? logisticBad
+                                      : const Color(0xFFA84D00),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
                     LogisticSectionTitle(
                       'Aktivitas terbaru',
                       actionLabel: 'Riwayat',
@@ -460,7 +548,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                         ),
                       )
                     else
-                      ...recent.map(
+                      ...recent.take(5).map(
                         (tx) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: _RecentTxCard(

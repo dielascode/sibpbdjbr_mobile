@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../controllers/public_controller.dart';
 
-class BeritaDetailScreen extends StatelessWidget {
+class BeritaDetailScreen extends StatefulWidget {
   final Map<String, dynamic>? article;
 
   const BeritaDetailScreen({
@@ -9,212 +10,216 @@ class BeritaDetailScreen extends StatelessWidget {
     this.article,
   });
 
+  @override
+  State<BeritaDetailScreen> createState() => _BeritaDetailScreenState();
+}
+
+class _BeritaDetailScreenState extends State<BeritaDetailScreen> {
   static const String _defaultImage =
       'https://images.unsplash.com/photo-1547683905-f686c993aae5?w=1000';
 
-  String _getImageUrl() {
-    final rawImage = article?['image'];
+  late final PublicController? _controller;
+  int? _newsId;
+  Map<String, dynamic> _initialData = {};
 
-    if (rawImage == null || rawImage.toString().trim().isEmpty) {
-      return _defaultImage;
+  @override
+  void initState() {
+    super.initState();
+    _controller = Get.isRegistered<PublicController>()
+        ? Get.find<PublicController>()
+        : null;
+
+    final args = Get.arguments;
+    if (widget.article != null) {
+      _initialData = widget.article!;
+    } else if (args is Map<String, dynamic>) {
+      _initialData = args;
+    } else if (args is Map) {
+      _initialData = Map<String, dynamic>.from(args);
     }
 
-    var imageUrl = rawImage.toString().trim();
+    _newsId = int.tryParse('${_initialData['id']}');
 
-    // Mengubah URL berformat Markdown menjadi URL biasa.
-    final markdownMatch = RegExp(
-      r'^\[([^\]]+)\]\((https?://[^)]+)\)$',
-    ).firstMatch(imageUrl);
+    if (_newsId != null && _controller != null) {
+      _controller!.fetchNewsDetail(_newsId!);
+    }
+  }
 
+  String _cleanImageUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return _defaultImage;
+    var url = raw.trim();
+
+    final markdownMatch =
+        RegExp(r'^\[([^\]]+)\]\((https?://[^)]+)\)$').firstMatch(url);
     if (markdownMatch != null) {
-      imageUrl = markdownMatch.group(2)!;
+      url = markdownMatch.group(2) ?? '';
     }
 
-    // Memastikan URL menggunakan protokol HTTP atau HTTPS.
-    final uri = Uri.tryParse(imageUrl);
-
+    final uri = Uri.tryParse(url);
     if (uri == null ||
         !uri.hasAuthority ||
         (uri.scheme != 'http' && uri.scheme != 'https')) {
       return _defaultImage;
     }
-
-    return imageUrl;
+    return url;
   }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
 
-    final title = article?['title']?.toString().trim().isNotEmpty == true
-        ? article!['title'].toString()
-        : 'Respons cepat banjir di Kecamatan Sumberbaru';
-
-    final image = _getImageUrl();
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(context),
+        child: Obx(() {
+          final detailFromApi = _controller?.selectedNewsDetail.value;
+          final isDetailCurrent =
+              detailFromApi != null && detailFromApi.id == _newsId;
 
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: width < 360 ? 15 : 18,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        image,
-                        width: double.infinity,
-                        height: 205,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (
-                            context,
-                            child,
-                            loadingProgress,
-                            ) {
-                          if (loadingProgress == null) {
-                            return child;
-                          }
+          final title = (isDetailCurrent ? detailFromApi.title : _initialData['title'])?.toString() ??
+              'Detail Berita';
 
-                          final expectedBytes =
-                              loadingProgress.expectedTotalBytes;
+          final category = (isDetailCurrent
+                  ? detailFromApi.category
+                  : _initialData['category'])?.toString() ??
+              'KEJADIAN';
 
-                          final progress = expectedBytes != null
-                              ? loadingProgress.cumulativeBytesLoaded /
-                              expectedBytes
-                              : null;
+          final date = (isDetailCurrent
+                  ? detailFromApi.dateLabel
+                  : _initialData['date'])?.toString() ??
+              '';
 
-                          return Container(
+          final author = (isDetailCurrent
+                  ? detailFromApi.author
+                  : _initialData['author'])?.toString() ??
+              'Humas BPBD Jember';
+
+          final rawImage = isDetailCurrent
+              ? detailFromApi.imageUrl
+              : _initialData['image']?.toString();
+
+          final image = _cleanImageUrl(rawImage);
+
+          final description = (isDetailCurrent
+                  ? (detailFromApi.description ?? detailFromApi.excerpt)
+                  : _initialData['description'])?.toString() ??
+              '';
+
+          final isLoading = _controller?.isDetailLoading.value ?? false;
+
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(context),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: width < 360 ? 15 : 18,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          image,
+                          width: double.infinity,
+                          height: 205,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
                             width: double.infinity,
                             height: 205,
                             color: const Color(0xFFF3F6F9),
-                            alignment: Alignment.center,
-                            child: CircularProgressIndicator(
-                              value: progress,
-                              color: const Color(0xFF21543C),
+                            child: const Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 40,
+                              color: Color(0xFF8995A5),
                             ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            width: double.infinity,
-                            height: 205,
-                            color: const Color(0xFFF3F6F9),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.image_not_supported_outlined,
-                                  size: 40,
-                                  color: Color(0xFF8995A5),
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Gambar tidak dapat dimuat',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF8995A5),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFE9D6),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Text(
-                        'KEJADIAN',
-                        style: TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFFF7800),
+                          ),
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 12),
 
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        height: 1.15,
-                        color: Color(0xFF192C47),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE9D6),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          category.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFFF7800),
+                          ),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 7),
+                      const SizedBox(height: 8),
 
-                    const Text(
-                      'Rabu, 30 September 2026 • Humas BPBD Jember',
-                      style: TextStyle(
-                        fontSize: 8,
-                        color: Color(0xFF8995A5),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          height: 1.2,
+                          color: Color(0xFF192C47),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 7),
 
-                    const Text(
-                      'Hujan intensitas tinggi sejak Selasa malam '
-                          'menyebabkan genangan di Desa Yosorati, '
-                          'Jambitoro, dan Jambesari. Pusdalops menerima '
-                          'laporan pada pukul 05.42 WIB dan segera '
-                          'mengerahkan tim gabungan.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.65,
-                        color: Color(0xFF47576B),
+                      Text(
+                        [if (date.isNotEmpty) date, author].join(' • '),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF8995A5),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 18),
 
-                    const Text(
-                      'Sebanyak 86 kepala keluarga terdampak. '
-                          'Hingga pukul 09.00 WIB, petugas melakukan '
-                          'asesmen, evakuasi kelompok rentan, serta '
-                          'distribusi kebutuhan dasar.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.65,
-                        color: Color(0xFF47576B),
-                      ),
-                    ),
+                      if (isLoading && !isDetailCurrent)
+                        const Padding(
+                          padding: EdgeInsets.all(30),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: Color(0xFFFF7800),
+                            ),
+                          ),
+                        )
+                      else ...[
+                        Text(
+                          description.isNotEmpty
+                              ? description
+                              : 'Tidak ada rincian konten berita.',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.7,
+                            color: Color(0xFF47576B),
+                          ),
+                        ),
+                      ],
 
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 24),
 
-                    _buildWarningBox(),
+                      _buildWarningBox(),
 
-                    const SizedBox(height: 30),
-                  ],
+                      const SizedBox(height: 30),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
@@ -254,20 +259,6 @@ class BeritaDetailScreen extends StatelessWidget {
               ),
             ),
           ),
-
-          Container(
-            width: 37,
-            height: 37,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F6F9),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(
-              Icons.share_outlined,
-              size: 18,
-              color: Color(0xFF405269),
-            ),
-          ),
         ],
       ),
     );
@@ -295,19 +286,18 @@ class BeritaDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Imbauan warga',
+                  'Imbauan Warga',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFFDC7200),
                   ),
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Hindari arus deras, matikan listrik saat air meningkat, '
-                      'dan hubungi 112 bila membutuhkan bantuan.',
+                  'Tetap waspada terhadap potensi bencana hidrometeorologi. Hubungi call center 112 atau Pusdalops BPBD Jember bila terjadi keadaan darurat.',
                   style: TextStyle(
-                    fontSize: 8,
+                    fontSize: 9,
                     height: 1.4,
                     color: Color(0xFF876A3D),
                   ),

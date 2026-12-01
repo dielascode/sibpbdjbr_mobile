@@ -315,15 +315,21 @@ class _ServiceItem extends StatelessWidget {
       onTap: () {
         if (title == 'Pusdalops') {
           Get.toNamed(AppRoutes.pusdalopLogin);
-        }
-        if (title == 'Logistik') {
+        } else if (title == 'Logistik') {
           Get.toNamed(AppRoutes.logisticLogin);
-        }
-        if (title == 'Prabencana') {
+        } else if (title == 'Prabencana') {
           Get.toNamed(AppRoutes.prabencanaLogin);
-        }
-        if (title == 'Tim Lapangan') {
+        } else if (title == 'Tim Lapangan') {
           Get.toNamed(AppRoutes.trcLogin);
+        } else if (title == 'Jitupasna') {
+          Get.snackbar(
+            'Layanan Jitupasna',
+            'Sistem Pengkajian Kebutuhan Pascabencana sedang dalam tahap integrasi.',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: const Color(0xFF12385F),
+            colorText: Colors.white,
+            margin: const EdgeInsets.all(12),
+          );
         }
       },
       child: Container(
@@ -377,15 +383,21 @@ class _ServiceItem extends StatelessWidget {
                 onPressed: () {
                   if (title == 'Pusdalops') {
                     Get.toNamed(AppRoutes.pusdalopLogin);
-                  }
-                  if (title == 'Logistik') {
+                  } else if (title == 'Logistik') {
                     Get.toNamed(AppRoutes.logisticLogin);
-                  }
-                  if (title == 'Prabencana') {
+                  } else if (title == 'Prabencana') {
                     Get.toNamed(AppRoutes.prabencanaLogin);
-                  }
-                  if (title == 'Tim Lapangan') {
+                  } else if (title == 'Tim Lapangan') {
                     Get.toNamed(AppRoutes.trcLogin);
+                  } else if (title == 'Jitupasna') {
+                    Get.snackbar(
+                      'Layanan Jitupasna',
+                      'Sistem Pengkajian Kebutuhan Pascabencana sedang dalam tahap integrasi.',
+                      snackPosition: SnackPosition.BOTTOM,
+                      backgroundColor: const Color(0xFF12385F),
+                      colorText: Colors.white,
+                      margin: const EdgeInsets.all(12),
+                    );
                   }
                 },
                 style: ElevatedButton.styleFrom(
