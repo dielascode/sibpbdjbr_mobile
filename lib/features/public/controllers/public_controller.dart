@@ -49,7 +49,10 @@ class PublicController extends GetxController {
   }
 
   Future<void> refreshHome() async {
-    await fetchHome();
+    await Future.wait([
+      fetchHome(),
+      fetchNews(resetPage: true),
+    ]);
   }
 
   // --- NEWS ACTIONS ---

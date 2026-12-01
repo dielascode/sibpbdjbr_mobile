@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -10,12 +10,6 @@ import '../controllers/prabencana_data_controller.dart';
 import '../models/models.dart';
 import '../services/store.dart';
 import '../widgets/widgets.dart';
-
-class _MasterOption {
-  final int id;
-  final String label;
-  const _MasterOption(this.id, this.label);
-}
 
 class PrabencanaFormScreen extends StatefulWidget {
   final String program;
@@ -35,7 +29,12 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
   int? _masterId;
+  int? _subdistrictId;
+  int? _villageId;
+  String? _institution;
+  String? _levelEducation;
   DateTime? _date;
+  Uint8List? _selectedFileBytes;
   String? _selectedFilePath;
   String _selectedFileName = '';
 
@@ -49,6 +48,9 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
     super.initState();
     for (final key in <String>[
       'name',
+      'leader',
+      'phone',
+      'address',
       'location',
       'participants',
       'volunteers',
@@ -62,7 +64,11 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       _controllers[key] = TextEditingController();
     }
     _masterId = widget.refId;
-    _selections['status'] = PrabencanaStatus.scheduled;
+    _selections['status'] = widget.program == PrabencanaProgram.spab
+        ? 'TANGGAP'
+        : widget.program == PrabencanaProgram.pestana
+            ? 'Pratama'
+            : PrabencanaStatus.scheduled;
 
     if (!_dataController.hasLoaded) {
       _dataController.loadAll().then((_) {
@@ -78,6 +84,16 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       case PrabencanaProgram.spab:
         final s = _dataController.spabs.firstWhereOrNull((e) => e.id == id);
         if (s != null) {
+          _subdistrictId = s.subdistrictId;
+          _villageId = s.villageId;
+          _institution = s.institution;
+          _levelEducation = s.educationLevel;
+          final spabLevel = s.level.toUpperCase();
+          if (const ['TANGGAP', 'TANGKAS', 'TANGGUH'].contains(spabLevel)) {
+            _selections['status'] = spabLevel;
+          }
+          _controllers['name']!.text = s.name;
+          _controllers['address']!.text = s.address;
           _controllers['desc']!.text = s.description == '-'
               ? ''
               : s.description;
@@ -95,6 +111,7 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       case PrabencanaProgram.kencana:
         final k = _dataController.kencanas.firstWhereOrNull((e) => e.id == id);
         if (k != null) {
+          _subdistrictId = k.subdistrictId;
           _controllers['name']!.text = k.activityName;
           _controllers['desc']!.text = k.description;
           _controllers['location']!.text =
@@ -107,13 +124,25 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       case PrabencanaProgram.pestana:
         final p = _dataController.pestanas.firstWhereOrNull((e) => e.id == id);
         if (p != null) {
+          _subdistrictId = p.subdistrictId;
+          _villageId = p.villageId;
+          _controllers['name']!.text = p.name;
+          _controllers['address']!.text = p.address;
+          _controllers['phone']!.text = p.contact;
           _controllers['location']!.text = p.address;
           _controllers['desc']!.text = p.description;
+          if (const ['Pratama', 'Madya', 'Utama'].contains(p.status)) {
+            _selections['status'] = p.status;
+          }
         }
         break;
       case PrabencanaProgram.destana:
         final d = _dataController.destanas.firstWhereOrNull((e) => e.id == id);
         if (d != null) {
+          _subdistrictId = d.subdistrictId;
+          _villageId = d.villageId;
+          _controllers['leader']!.text = d.leader;
+          _controllers['phone']!.text = d.phone;
           _controllers['location']!.text =
               '${d.village}, Kec. ${d.subdistrict}';
         }
@@ -128,48 +157,6 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       controller.dispose();
     }
     super.dispose();
-  }
-
-  List<_MasterOption> get _masters {
-    switch (widget.program) {
-      case PrabencanaProgram.destana:
-        return _dataController.destanas
-            .map(
-              (d) =>
-                  _MasterOption(d.id, '${d.village} • Kec. ${d.subdistrict}'),
-            )
-            .toList();
-      case PrabencanaProgram.kencana:
-        return _dataController.kencanas
-            .map(
-              (k) => _MasterOption(
-                k.id,
-                'Kec. ${k.subdistrict} • ${k.activityName}',
-              ),
-            )
-            .toList();
-      case PrabencanaProgram.pestana:
-        return _dataController.pestanas
-            .map((p) => _MasterOption(p.id, p.name))
-            .toList();
-      default:
-        return _dataController.spabs
-            .map((s) => _MasterOption(s.id, s.name))
-            .toList();
-    }
-  }
-
-  String get _masterLabel {
-    switch (widget.program) {
-      case PrabencanaProgram.destana:
-        return 'Destana terdaftar';
-      case PrabencanaProgram.kencana:
-        return 'Data Kencana / kecamatan';
-      case PrabencanaProgram.pestana:
-        return 'Pesantren terdaftar';
-      default:
-        return 'Sekolah / satuan pendidikan SPAB';
-    }
   }
 
   List<String> get _hazards {
@@ -189,7 +176,6 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final masters = _masters;
       final busy = _dataController.isSubmitting.value;
 
       return PrabencanaPage(
@@ -247,44 +233,7 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
                   ),
                   const SizedBox(height: 18),
                   _sectionTitle('Data Program'),
-                  _fieldLabel(_masterLabel, requiredField: true),
-                  DropdownButtonFormField<int>(
-                    value: masters.any((m) => m.id == _masterId)
-                        ? _masterId
-                        : null,
-                    isExpanded: true,
-                    decoration: _decoration(),
-                    hint: Text(
-                      _dataController.isLoading.value
-                          ? 'Memuat data dari server...'
-                          : '-- Pilih data terdaftar --',
-                      style: const TextStyle(
-                        color: Color(0xFFA0AEC0),
-                        fontSize: 11,
-                      ),
-                    ),
-                    items: masters
-                        .map(
-                          (m) => DropdownMenuItem<int>(
-                            value: m.id,
-                            child: Text(
-                              m.label,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    validator: (value) =>
-                        value == null ? 'Data program wajib dipilih' : null,
-                    onChanged: (value) {
-                      setState(() {
-                        _masterId = value;
-                        _selections.remove('hazard');
-                      });
-                      if (value != null) _prefillFromMaster(value);
-                    },
-                  ),
+                  ..._buildProgramIdentityFields(),
                   const SizedBox(height: 17),
                   _sectionTitle('Kegiatan'),
                   _fieldLabel('Tanggal kegiatan', requiredField: true),
@@ -327,26 +276,43 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
                       ),
                     ),
                   const SizedBox(height: 13),
-                  if (widget.program != PrabencanaProgram.spab) ...<Widget>[
+                  if (widget.program == PrabencanaProgram.kencana) ...<Widget>[
                     _textField(
                       'name',
-                      widget.program == PrabencanaProgram.kencana
-                          ? 'Nama aktivitas'
-                          : widget.program == PrabencanaProgram.destana
-                              ? 'Jenis / nama kegiatan'
-                              : 'Nama kegiatan',
+                      'Nama aktivitas',
                       requiredField: true,
-                      hint: 'Masukkan nama kegiatan',
+                      hint: 'Masukkan nama aktivitas Kencana',
+                    ),
+                    _selectField(
+                      'kind',
+                      'Jenis kegiatan',
+                      const <String>[
+                        'Simulasi',
+                        'Sosialisasi',
+                        'Pelatihan',
+                        'Koordinasi',
+                        'Lainnya',
+                      ],
+                      requiredField: true,
+                      hint: '-- Pilih jenis --',
+                    ),
+                  ] else if (widget.program == PrabencanaProgram.destana) ...<Widget>[
+                    _textField(
+                      'name',
+                      'Jenis / nama kegiatan',
+                      requiredField: true,
+                      hint: 'Masukkan nama kegiatan Destana',
                     ),
                   ] else ...<Widget>[
                     _selectField(
                       'kind',
-                      'Jenis kegiatan SPAB',
+                      'Jenis kegiatan',
                       const <String>[
                         'Simulasi',
                         'Sosialisasi',
                         'Pelatihan',
                         'Pembentukan tim siaga',
+                        'Latihan evakuasi',
                         'Lainnya',
                       ],
                       requiredField: true,
@@ -362,34 +328,6 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
                       _hazards,
                       requiredField: false,
                       hint: '-- Pilih ancaman --',
-                    ),
-                  if (widget.program == PrabencanaProgram.kencana)
-                    _selectField(
-                      'kind',
-                      'Jenis kegiatan',
-                      const <String>[
-                        'Simulasi',
-                        'Sosialisasi',
-                        'Pelatihan',
-                        'Koordinasi',
-                        'Lainnya',
-                      ],
-                      requiredField: true,
-                      hint: '-- Pilih jenis --',
-                    ),
-                  if (widget.program == PrabencanaProgram.pestana)
-                    _selectField(
-                      'kind',
-                      'Jenis kegiatan',
-                      const <String>[
-                        'Simulasi',
-                        'Sosialisasi',
-                        'Pelatihan',
-                        'Latihan evakuasi',
-                        'Lainnya',
-                      ],
-                      requiredField: true,
-                      hint: '-- Pilih jenis --',
                     ),
                   if (widget.program != PrabencanaProgram.spab)
                     _textField(
@@ -459,8 +397,16 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
                   ),
                   _selectField(
                     'status',
-                    'Status kegiatan',
-                    PrabencanaStatus.all,
+                    widget.program == PrabencanaProgram.spab
+                        ? 'Status / Klasifikasi SPAB'
+                        : widget.program == PrabencanaProgram.pestana
+                            ? 'Klasifikasi / Status Pestana'
+                            : 'Status kegiatan',
+                    widget.program == PrabencanaProgram.spab
+                        ? const <String>['TANGGAP', 'TANGKAS', 'TANGGUH']
+                        : widget.program == PrabencanaProgram.pestana
+                            ? const <String>['Pratama', 'Madya', 'Utama']
+                            : PrabencanaStatus.all,
                     requiredField: true,
                     hint: '-- Pilih status --',
                   ),
@@ -492,6 +438,238 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
         ],
       );
     });
+  }
+
+  List<Widget> _buildProgramIdentityFields() {
+    final master = _dataController.masterData.value;
+    final subdistricts = master.subdistricts;
+    final villages = _subdistrictId == null
+        ? master.villages
+        : master.villages
+            .where((v) => v.subdistrictId == _subdistrictId)
+            .toList();
+
+    Widget subdistrictDropdown({bool requiredField = true}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _fieldLabel('Kecamatan', requiredField: requiredField),
+            DropdownButtonFormField<int>(
+              value: subdistricts.any((s) => s.id == _subdistrictId)
+                  ? _subdistrictId
+                  : null,
+              isExpanded: true,
+              decoration: _decoration(),
+              hint: Text(
+                _dataController.isLoading.value
+                    ? 'Memuat daftar kecamatan...'
+                    : '-- Pilih kecamatan --',
+                style: const TextStyle(color: Color(0xFFA0AEC0), fontSize: 11),
+              ),
+              items: subdistricts
+                  .map(
+                    (s) => DropdownMenuItem<int>(
+                      value: s.id,
+                      child: Text(s.name, style: const TextStyle(fontSize: 11)),
+                    ),
+                  )
+                  .toList(),
+              validator: requiredField
+                  ? (v) => v == null ? 'Kecamatan wajib dipilih' : null
+                  : null,
+              onChanged: (value) {
+                setState(() {
+                  _subdistrictId = value;
+                  if (_villageId != null &&
+                      !master.villages.any(
+                        (v) => v.id == _villageId && v.subdistrictId == value,
+                      )) {
+                    _villageId = null;
+                  }
+                });
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget villageDropdown({String label = 'Desa / Kelurahan'}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _fieldLabel(label, requiredField: true),
+            DropdownButtonFormField<int>(
+              value: villages.any((v) => v.id == _villageId) ? _villageId : null,
+              isExpanded: true,
+              decoration: _decoration(),
+              hint: Text(
+                _dataController.isLoading.value
+                    ? 'Memuat daftar desa...'
+                    : '-- Pilih desa --',
+                style: const TextStyle(color: Color(0xFFA0AEC0), fontSize: 11),
+              ),
+              items: villages
+                  .map(
+                    (v) => DropdownMenuItem<int>(
+                      value: v.id,
+                      child: Text(v.name, style: const TextStyle(fontSize: 11)),
+                    ),
+                  )
+                  .toList(),
+              validator: (v) => v == null ? '$label wajib dipilih' : null,
+              onChanged: (value) {
+                setState(() {
+                  _villageId = value;
+                  if (value != null && _subdistrictId == null) {
+                    final matched =
+                        master.villages.firstWhereOrNull((v) => v.id == value);
+                    if (matched != null) {
+                      _subdistrictId = matched.subdistrictId;
+                    }
+                  }
+                });
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    switch (widget.program) {
+      case PrabencanaProgram.destana:
+        return <Widget>[
+          villageDropdown(label: 'Nama Desa (Destana)'),
+          subdistrictDropdown(requiredField: false),
+          _textField(
+            'leader',
+            'Nama Ketua Destana',
+            requiredField: true,
+            hint: 'Masukkan nama ketua Destana',
+          ),
+          _textField(
+            'phone',
+            'Nomor HP / Telepon',
+            requiredField: true,
+            numeric: true,
+            hint: 'Contoh: 081234567890',
+          ),
+        ];
+      case PrabencanaProgram.kencana:
+        return <Widget>[
+          subdistrictDropdown(requiredField: true),
+        ];
+      case PrabencanaProgram.pestana:
+        return <Widget>[
+          _textField(
+            'name',
+            'Nama Pesantren (Pestana)',
+            requiredField: true,
+            hint: 'Masukkan nama pesantren',
+          ),
+          subdistrictDropdown(requiredField: true),
+          villageDropdown(label: 'Desa / Kelurahan'),
+          _textField(
+            'address',
+            'Alamat Pesantren',
+            requiredField: true,
+            hint: 'Masukkan alamat lengkap pesantren',
+          ),
+          _textField(
+            'phone',
+            'Kontak / No. HP Pengurus',
+            requiredField: true,
+            numeric: true,
+            hint: 'Contoh: 081234567890',
+          ),
+        ];
+      case PrabencanaProgram.spab:
+      default:
+        final institutions = master.spabInstitutions;
+        final levels = master.spabEducationLevels;
+        return <Widget>[
+          _textField(
+            'name',
+            'Nama Sekolah / Satuan Pendidikan (SPAB)',
+            requiredField: true,
+            hint: 'Contoh: SDN 1 Jember Kidul',
+          ),
+          subdistrictDropdown(requiredField: true),
+          villageDropdown(label: 'Desa / Kelurahan'),
+          _textField(
+            'address',
+            'Alamat Sekolah',
+            requiredField: true,
+            hint: 'Masukkan alamat sekolah',
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _fieldLabel('Instansi / Naungan', requiredField: true),
+                DropdownButtonFormField<String>(
+                  value: institutions.any((i) => i.value == _institution)
+                      ? _institution
+                      : null,
+                  isExpanded: true,
+                  decoration: _decoration(),
+                  hint: const Text(
+                    '-- Pilih instansi --',
+                    style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 11),
+                  ),
+                  items: institutions
+                      .map(
+                        (i) => DropdownMenuItem<String>(
+                          value: i.value,
+                          child: Text(i.label, style: const TextStyle(fontSize: 11)),
+                        ),
+                      )
+                      .toList(),
+                  validator: (v) =>
+                      v == null || v.isEmpty ? 'Instansi wajib dipilih' : null,
+                  onChanged: (v) => setState(() => _institution = v),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _fieldLabel('Jenjang Pendidikan', requiredField: true),
+                DropdownButtonFormField<String>(
+                  value: levels.contains(_levelEducation)
+                      ? _levelEducation
+                      : null,
+                  isExpanded: true,
+                  decoration: _decoration(),
+                  hint: const Text(
+                    '-- Pilih jenjang --',
+                    style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 11),
+                  ),
+                  items: levels
+                      .map(
+                        (l) => DropdownMenuItem<String>(
+                          value: l,
+                          child: Text(l, style: const TextStyle(fontSize: 11)),
+                        ),
+                      )
+                      .toList(),
+                  validator: (v) =>
+                      v == null || v.isEmpty ? 'Jenjang wajib dipilih' : null,
+                  onChanged: (v) => setState(() => _levelEducation = v),
+                ),
+              ],
+            ),
+          ),
+        ];
+    }
   }
 
   Widget _sectionTitle(String title) => Padding(
@@ -693,7 +871,9 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
   }
 
   Widget _fileField() {
-    final hasFile = _selectedFilePath != null && _selectedFileName.isNotEmpty;
+    final hasFile =
+        (_selectedFileBytes != null && _selectedFileBytes!.isNotEmpty) ||
+        (_selectedFilePath != null && _selectedFileName.isNotEmpty);
     final isPdf = _selectedFileName.toLowerCase().endsWith('.pdf');
 
     return Padding(
@@ -763,6 +943,7 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
                       ),
                       onPressed: () {
                         setState(() {
+                          _selectedFileBytes = null;
                           _selectedFilePath = null;
                           _selectedFileName = '';
                         });
@@ -922,7 +1103,8 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
         imageQuality: 85,
       );
       if (picked == null) return;
-      _applyPickedFile(picked.path, picked.name);
+      final bytes = await picked.readAsBytes();
+      _applyPickedBytes(bytes, picked.name, path: picked.path);
     } catch (e) {
       prabencanaMessage('Gagal membuka kamera/galeri: $e', error: true);
     }
@@ -936,30 +1118,23 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       );
       if (files.isEmpty) return;
       final file = files.single;
-      if (file.path == null || file.path!.isEmpty) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
         prabencanaMessage(
-          'Path file tidak dapat dibaca perangkat.',
+          'Isi file tidak dapat dibaca dari perangkat.',
           error: true,
         );
         return;
       }
-      _applyPickedFile(file.path!, file.name);
+      _applyPickedBytes(bytes, file.name, path: file.path);
     } catch (e) {
       prabencanaMessage('Gagal memilih dokumen: $e', error: true);
     }
   }
 
-  void _applyPickedFile(String path, String name) {
-    final file = File(path);
-    if (!file.existsSync()) {
-      prabencanaMessage(
-        'File tidak ditemukan di penyimpanan perangkat.',
-        error: true,
-      );
-      return;
-    }
+  void _applyPickedBytes(Uint8List bytes, String name, {String? path}) {
     const maxBytes = 5 * 1024 * 1024; // 5 MB (sesuai batas max:5120 Laravel)
-    if (file.lengthSync() > maxBytes) {
+    if (bytes.length > maxBytes) {
       prabencanaMessage(
         'Ukuran file melebihi batas maksimal 5 MB.',
         error: true,
@@ -967,6 +1142,7 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       return;
     }
     setState(() {
+      _selectedFileBytes = bytes;
       _selectedFilePath = path;
       _selectedFileName = name;
     });
@@ -981,10 +1157,6 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       prabencanaMessage('Tanggal kegiatan wajib dipilih.', error: true);
       return;
     }
-    if (_masterId == null) {
-      prabencanaMessage('Pilih data program yang terdaftar.', error: true);
-      return;
-    }
     if (_controllers['video']!.text.trim().isNotEmpty &&
         !RegExp(r'^https?://').hasMatch(_controllers['video']!.text.trim())) {
       prabencanaMessage(
@@ -994,18 +1166,14 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       return;
     }
 
-    final selectedMaster = _masters.where((m) => m.id == _masterId);
-    if (selectedMaster.isEmpty) {
-      prabencanaMessage('Data master tidak ditemukan.', error: true);
-      return;
-    }
-
     String location = _controllers['location']!.text.trim();
-    if (widget.program == PrabencanaProgram.spab) {
-      final spab = _dataController.spabs.firstWhere((s) => s.id == _masterId);
-      location = spab.name;
-    } else if (location.isEmpty) {
-      location = selectedMaster.first.label;
+    if (location.isEmpty) {
+      location = _controllers['address']!.text.trim();
+    }
+    if (location.isEmpty && _subdistrictId != null) {
+      final sub = _dataController.masterData.value.subdistricts
+          .firstWhereOrNull((s) => s.id == _subdistrictId);
+      if (sub != null) location = 'Kec. ${sub.name}';
     }
 
     final siswa = int.tryParse(_controllers['siswa']!.text) ?? 0;
@@ -1017,12 +1185,19 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
 
     final success = await _dataController.submitOperationalForm(
       program: widget.program,
-      refId: _masterId!,
+      refId: _masterId,
       name: name,
       date: prabencanaDateIso(_date!),
       status: _selections['status'] ?? PrabencanaStatus.scheduled,
       location: location,
       description: _controllers['desc']!.text.trim(),
+      subdistrictId: _subdistrictId,
+      villageId: _villageId,
+      leaderName: _controllers['leader']!.text.trim(),
+      phoneNumber: _controllers['phone']!.text.trim(),
+      address: _controllers['address']!.text.trim(),
+      institution: _institution,
+      levelEducation: _levelEducation,
       result: _controllers['result']!.text.trim().isEmpty
           ? null
           : _controllers['result']!.text.trim(),
@@ -1034,6 +1209,8 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
       tendik: tendik,
       youtubeUrl: _controllers['video']!.text.trim(),
       filePathOrName: _selectedFilePath,
+      fileBytes: _selectedFileBytes,
+      fileName: _selectedFileName,
       officerName: _authController.displayName,
     );
 
@@ -1045,6 +1222,7 @@ class _PrabencanaFormScreenState extends State<PrabencanaFormScreen> {
 
   void _cancel() {
     final dirty = _date != null ||
+        _selectedFileBytes != null ||
         _selectedFilePath != null ||
         _selections.values.any((v) => v != null) ||
         _controllers.values.any((c) => c.text.isNotEmpty);

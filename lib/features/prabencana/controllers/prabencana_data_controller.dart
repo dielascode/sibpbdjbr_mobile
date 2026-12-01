@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
@@ -194,12 +194,19 @@ class PrabencanaDataController extends GetxController {
 
   Future<bool> submitOperationalForm({
     required String program,
-    required int refId,
+    int? refId,
     required String name,
     required String date,
     required String status,
     required String location,
     required String description,
+    int? subdistrictId,
+    int? villageId,
+    String? leaderName,
+    String? phoneNumber,
+    String? address,
+    String? institution,
+    String? levelEducation,
     String? result,
     int? participants,
     int? volunteers,
@@ -209,116 +216,200 @@ class PrabencanaDataController extends GetxController {
     int tendik = 0,
     String? youtubeUrl,
     String? filePathOrName,
+    Uint8List? fileBytes,
+    String? fileName,
     String? officerName,
   }) async {
     if (isSubmitting.value) return false;
     isSubmitting.value = true;
 
     final rawPath = filePathOrName?.trim() ?? '';
-    final hasPhysicalFile = rawPath.isNotEmpty && File(rawPath).existsSync();
-    final cleanFilePath = hasPhysicalFile ? rawPath : null;
+    final hasFile =
+        (fileBytes != null && fileBytes.isNotEmpty) || rawPath.isNotEmpty;
+    final cleanFilePath = (fileBytes == null && rawPath.isNotEmpty)
+        ? rawPath
+        : null;
 
-    if (rawPath.isNotEmpty && !hasPhysicalFile) {
-      isSubmitting.value = false;
-      prabencanaMessage(
-        'File lampiran tidak ditemukan di penyimpanan perangkat.',
-        error: true,
-      );
-      return false;
-    }
+    var savedRefId = refId ?? 0;
 
     try {
       switch (program) {
         case PrabencanaProgram.spab:
-          final matches = spabs.where((s) => s.id == refId);
-          if (matches.isEmpty) {
-            prabencanaMessage('Data SPAB tidak ditemukan.', error: true);
-            return false;
+          if (refId == null) {
+            final created = await _programService.saveSpab(
+              subdistrictId: subdistrictId ?? 1,
+              villageId: villageId ?? 1,
+              name: name,
+              address: (address != null && address.isNotEmpty) ? address : location,
+              desc: description,
+              youtubeUrl: youtubeUrl,
+              institution: institution ?? 'dispendikkab',
+              levelEducation: levelEducation ?? 'SD',
+              status: status,
+              tanggalPelaksanaan: date,
+              jumlahSiswa: siswa,
+              jumlahGuru: guru,
+              jumlahTenagaKependidikan: tendik,
+              dokumenSpabPath: cleanFilePath,
+              dokumenSpabBytes: fileBytes,
+              dokumenSpabName: fileName,
+            );
+            savedRefId = created.id;
+          } else {
+            final matches = spabs.where((s) => s.id == refId);
+            if (matches.isEmpty) {
+              prabencanaMessage('Data SPAB tidak ditemukan.', error: true);
+              return false;
+            }
+            final existing = matches.first;
+            await _programService.saveSpab(
+              id: existing.id,
+              subdistrictId: subdistrictId ?? existing.subdistrictId ?? 1,
+              villageId: villageId ?? existing.villageId ?? 1,
+              name: name.isNotEmpty ? name : existing.name,
+              address: (address != null && address.isNotEmpty)
+                  ? address
+                  : existing.address,
+              desc: description,
+              youtubeUrl: (youtubeUrl != null && youtubeUrl.isNotEmpty)
+                  ? youtubeUrl
+                  : existing.youtubeUrl,
+              institution: institution ?? existing.institution,
+              levelEducation: levelEducation ?? existing.educationLevel,
+              status: status,
+              tanggalPelaksanaan: date,
+              jumlahSiswa: siswa,
+              jumlahGuru: guru,
+              jumlahTenagaKependidikan: tendik,
+              dokumenSpabPath: cleanFilePath,
+              dokumenSpabBytes: fileBytes,
+              dokumenSpabName: fileName,
+            );
           }
-          final existing = matches.first;
-          await _programService.saveSpab(
-            id: existing.id,
-            subdistrictId: existing.subdistrictId ?? 1,
-            villageId: existing.villageId ?? 1,
-            name: existing.name,
-            address: existing.address,
-            desc: description,
-            youtubeUrl: (youtubeUrl != null && youtubeUrl.isNotEmpty)
-                ? youtubeUrl
-                : existing.youtubeUrl,
-            institution: existing.institution,
-            levelEducation: existing.educationLevel,
-            status: existing.level,
-            tanggalPelaksanaan: date,
-            jumlahSiswa: siswa,
-            jumlahGuru: guru,
-            jumlahTenagaKependidikan: tendik,
-            dokumenSpabPath: cleanFilePath,
-          );
           break;
 
         case PrabencanaProgram.kencana:
-          final matches = kencanas.where((k) => k.id == refId);
-          if (matches.isNotEmpty) {
-            final existing = matches.first;
-            await _programService.saveKencana(
-              id: existing.id,
-              subdistrictId: existing.subdistrictId ?? 1,
+          if (refId == null) {
+            final created = await _programService.saveKencana(
+              subdistrictId: subdistrictId ?? 1,
               activityName: name,
               desc: description,
               status: status,
             );
+            savedRefId = created.id;
           } else {
-            await _programService.saveKencana(
-              subdistrictId: refId,
-              activityName: name,
-              desc: description,
-              status: status,
-            );
+            final matches = kencanas.where((k) => k.id == refId);
+            if (matches.isNotEmpty) {
+              final existing = matches.first;
+              await _programService.saveKencana(
+                id: existing.id,
+                subdistrictId: subdistrictId ?? existing.subdistrictId ?? 1,
+                activityName: name,
+                desc: description,
+                status: status,
+              );
+            } else {
+              final created = await _programService.saveKencana(
+                subdistrictId: subdistrictId ?? refId,
+                activityName: name,
+                desc: description,
+                status: status,
+              );
+              savedRefId = created.id;
+            }
           }
           break;
 
         case PrabencanaProgram.destana:
-          final matches = destanas.where((d) => d.id == refId);
-          if (matches.isEmpty || matches.first.villageId == null) {
-            prabencanaMessage(
-              'Data desa pada Destana tidak lengkap.',
-              error: true,
+          if (refId == null) {
+            if (villageId == null) {
+              prabencanaMessage('Desa wajib dipilih.', error: true);
+              return false;
+            }
+            final created = await _programService.saveDestana(
+              villageId: villageId,
+              leaderName: (leaderName != null && leaderName.isNotEmpty)
+                  ? leaderName
+                  : (officerName ?? 'Ketua Destana'),
+              phoneNumber: (phoneNumber != null && phoneNumber.isNotEmpty)
+                  ? phoneNumber
+                  : '-',
+              fileSkPath: cleanFilePath,
+              fileSkBytes: fileBytes,
+              fileSkName: fileName,
             );
-            return false;
+            savedRefId = created.id;
+          } else {
+            final matches = destanas.where((d) => d.id == refId);
+            if (matches.isEmpty || (villageId == null && matches.first.villageId == null)) {
+              prabencanaMessage(
+                'Data desa pada Destana tidak lengkap.',
+                error: true,
+              );
+              return false;
+            }
+            final existing = matches.first;
+            await _programService.saveDestana(
+              id: existing.id,
+              villageId: villageId ?? existing.villageId!,
+              leaderName: (leaderName != null && leaderName.isNotEmpty)
+                  ? leaderName
+                  : existing.leader,
+              phoneNumber: (phoneNumber != null && phoneNumber.isNotEmpty)
+                  ? phoneNumber
+                  : existing.phone,
+              fileSkPath: cleanFilePath,
+              fileSkBytes: fileBytes,
+              fileSkName: fileName,
+            );
           }
-          final existing = matches.first;
-          await _programService.saveDestana(
-            id: existing.id,
-            villageId: existing.villageId!,
-            leaderName: existing.leader,
-            phoneNumber: existing.phone,
-            fileSkPath: cleanFilePath,
-          );
           break;
 
         case PrabencanaProgram.pestana:
-          final matches = pestanas.where((p) => p.id == refId);
-          if (matches.isEmpty ||
-              matches.first.subdistrictId == null ||
-              matches.first.villageId == null) {
-            prabencanaMessage(
-              'Data wilayah pada Pestana tidak lengkap.',
-              error: true,
+          if (refId == null) {
+            if (subdistrictId == null || villageId == null) {
+              prabencanaMessage('Kecamatan dan Desa wajib dipilih.', error: true);
+              return false;
+            }
+            final created = await _programService.savePestana(
+              subdistrictId: subdistrictId,
+              villageId: villageId,
+              name: name,
+              address: (address != null && address.isNotEmpty) ? address : location,
+              contact: (phoneNumber != null && phoneNumber.isNotEmpty)
+                  ? phoneNumber
+                  : '-',
+              description: description,
+              status: status,
             );
-            return false;
+            savedRefId = created.id;
+          } else {
+            final matches = pestanas.where((p) => p.id == refId);
+            if (matches.isEmpty ||
+                matches.first.subdistrictId == null ||
+                matches.first.villageId == null) {
+              prabencanaMessage(
+                'Data wilayah pada Pestana tidak lengkap.',
+                error: true,
+              );
+              return false;
+            }
+            final existing = matches.first;
+            await _programService.savePestana(
+              id: existing.id,
+              subdistrictId: subdistrictId ?? existing.subdistrictId!,
+              villageId: villageId ?? existing.villageId!,
+              name: name.isNotEmpty ? name : existing.name,
+              address: (address != null && address.isNotEmpty)
+                  ? address
+                  : existing.address,
+              contact: (phoneNumber != null && phoneNumber.isNotEmpty)
+                  ? phoneNumber
+                  : existing.contact,
+              description: description,
+              status: status,
+            );
           }
-          final existing = matches.first;
-          await _programService.savePestana(
-            id: existing.id,
-            subdistrictId: existing.subdistrictId!,
-            villageId: existing.villageId!,
-            name: existing.name,
-            address: existing.address,
-            contact: existing.contact,
-            description: description,
-            status: existing.status,
-          );
           break;
       }
 
@@ -327,7 +418,7 @@ class PrabencanaDataController extends GetxController {
         PrabencanaActivity(
           id: _localActivitySeq++,
           program: program,
-          refId: refId,
+          refId: savedRefId,
           name: name,
           date: date,
           time: null,
@@ -340,7 +431,7 @@ class PrabencanaDataController extends GetxController {
               : participants,
           volunteers: volunteers,
           officer: officerName,
-          documents: cleanFilePath != null ? 1 : 0,
+          documents: hasFile ? 1 : 0,
           type: type,
           spabParticipants: program == PrabencanaProgram.spab
               ? PrabencanaParticipants(siswa: siswa, guru: guru, tendik: tendik)

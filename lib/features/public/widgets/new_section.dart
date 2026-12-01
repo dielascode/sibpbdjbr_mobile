@@ -17,8 +17,12 @@ class NewsSection extends StatelessWidget {
     }
 
     return Obx(() {
-      final latestNews = controller.homeData.value?.latestNews ?? [];
-      final isLoading = controller.isHomeLoading.value && latestNews.isEmpty;
+      final newsItems = controller.newsList.isNotEmpty
+          ? controller.newsList.take(3).toList()
+          : (controller.homeData.value?.latestNews ?? []);
+      final isLoading =
+          (controller.isNewsLoading.value || controller.isHomeLoading.value) &&
+              newsItems.isEmpty;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +63,7 @@ class NewsSection extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else if (latestNews.isEmpty)
+          else if (newsItems.isEmpty)
             Container(
               padding: const EdgeInsets.all(16),
               alignment: Alignment.center,
@@ -77,10 +81,10 @@ class NewsSection extends StatelessWidget {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: latestNews.length,
+              itemCount: newsItems.length,
               separatorBuilder: (context, index) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                final item = latestNews[index];
+                final item = newsItems[index];
                 return _NewsCard(item: item);
               },
             ),
