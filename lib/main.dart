@@ -4,7 +4,9 @@ import 'package:get_storage/get_storage.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/bindings/initial_binding.dart';
+
 import 'package:sibpbdjbr_mobile/core/api_client.dart';
+
 import 'app/routes.dart';
 import 'core/services/api_service.dart';
 import 'core/services/storage_service.dart';
@@ -62,7 +64,7 @@ Future<void> main() async {
   await ApiClient.loadToken();
 
   // SEMENTARA, untuk tes saja. Hapus setelah login asli tersambung.
-  await ApiClient.login('email-admin@anda.com', 'password-anda');
+  //await ApiClient.login('email-admin@anda.com', 'password-anda');
 
   initPrabencanaDependencies();
 

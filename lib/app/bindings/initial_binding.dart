@@ -8,10 +8,7 @@ class InitialBinding extends Bindings {
   @override
   void dependencies() {
     // nyimpen token
-    Get.put<StorageService>(
-      StorageService(),
-      permanent: true,
-    );
+    Get.put<StorageService>(StorageService(), permanent: true);
 
     // konek api
     Get.put<ApiService>(
@@ -19,6 +16,12 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
 
-    Get.put<TrcStore>(TrcStore(), permanent: true);
+    Get.put<TrcStore>(
+      TrcStore(
+        apiService: Get.find<ApiService>(),
+        storageService: Get.find<StorageService>(),
+      ),
+      permanent: true,
+    );
   }
 }

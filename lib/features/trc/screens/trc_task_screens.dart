@@ -55,6 +55,93 @@ class TrcDetailScreen extends StatelessWidget {
           TrcKeyValue(label: 'Pemberi tugas', value: task.assigner),
           Row(children: <Widget>[Expanded(child: Text('Prioritas', style: trcText(size: 12, color: TrcPalette.muted))), TrcStatusPill(label: task.priority, tone: trcPriorityTone(task.priority))]),
         ])),
+
+        const TrcSectionTitle('Anggota Tim TRC'),
+        if (task.members.isEmpty)
+          const TrcCard(
+            child: Text('Data anggota tim belum tersedia.'),
+          )
+        else
+          TrcCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 8,
+            ),
+            child: Column(
+              children: task.members.map((Map<String, dynamic> member) {
+                final String name =
+                    member['name']?.toString() ?? 'Nama tidak tersedia';
+                final String position =
+                    member['position']?.toString() ?? '';
+                final String role =
+                    member['role']?.toString() ?? '';
+                final String phone =
+                    member['phone_number']?.toString() ?? '';
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: TrcPalette.navy.withOpacity(.08),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.person_outline,
+                          color: TrcPalette.navy,
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              name,
+                              style: trcText(
+                                size: 12.5,
+                                weight: FontWeight.w800,
+                                color: TrcPalette.navy,
+                              ),
+                            ),
+                            if (position.isNotEmpty)
+                              Text(
+                                position,
+                                style: trcText(
+                                  size: 10.5,
+                                  color: TrcPalette.muted,
+                                ),
+                              ),
+                            if (role.isNotEmpty)
+                              Text(
+                                'Role: $role',
+                                style: trcText(
+                                  size: 10,
+                                  color: TrcPalette.muted,
+                                ),
+                              ),
+                            if (phone.isNotEmpty)
+                              Text(
+                                'Telepon: $phone',
+                                style: trcText(
+                                  size: 10.5,
+                                  color: TrcPalette.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+
         TrcNotice(tone: 'amber', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text('INSTRUKSI PUSDALOPS', style: trcText(size: 10, weight: FontWeight.w900, color: const Color(0xFF9A4D00))), const SizedBox(height: 4), Text(task.instruction)])),
         const TrcSectionTitle('Lokasi kejadian'),
         TrcMapPreview(available: task.hasCoordinates),
@@ -215,10 +302,11 @@ class TrcNeedsScreen extends StatelessWidget {
     final List<(String, String, List<String>)> groups = <(String, String, List<String>)>[
       ('A. Diidentifikasi tim lapangan', 'Belum diajukan ke Logistik.', <String>[TrcNeedStatus.identified]),
       ('B. Sudah diajukan', 'Menunggu diterima jalur koordinasi.', <String>[TrcNeedStatus.submitted]),
-      ('C. Diteruskan ke proses Logistik', 'Menunggu keputusan.', <String>[TrcNeedStatus.waitingApproval]),
-      ('D. Disetujui', 'Belum berarti barang sudah disiapkan.', <String>[TrcNeedStatus.approved]),
-      ('E. Sedang disiapkan', 'Logistik menyiapkan barang.', <String>[TrcNeedStatus.prepared]),
-      ('F. Disalurkan dan diterima', 'Konfirmasi hanya jika barang benar-benar diterima.', <String>[TrcNeedStatus.distributed, TrcNeedStatus.received]),
+      ('C. Ditolak Logistik', 'Periksa catatan penolakan dan ajukan kebutuhan kembali bila diperlukan.', <String>[TrcNeedStatus.rejected]),
+      ('D. Diteruskan ke proses Logistik', 'Menunggu keputusan.', <String>[TrcNeedStatus.waitingApproval]),
+      ('E. Disetujui', 'Belum berarti barang sudah disiapkan.', <String>[TrcNeedStatus.approved]),
+      ('F. Sedang disiapkan', 'Logistik menyiapkan barang.', <String>[TrcNeedStatus.prepared]),
+      ('G. Disalurkan dan diterima', 'Konfirmasi hanya jika barang benar-benar diterima.', <String>[TrcNeedStatus.distributed, TrcNeedStatus.received]),
     ];
     return TrcPage(
       title: 'Kebutuhan Tim',
@@ -265,8 +353,6 @@ class _NeedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TrcStore store = Get.find<TrcStore>();
-    final int index = TrcNeedStatus.flow.indexOf(need.status);
-    final String? next = index >= 0 && index < TrcNeedStatus.flow.length - 1 ? TrcNeedStatus.flow[index + 1] : null;
     return TrcCard(margin: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(need.name, style: trcText(size: 13, weight: FontWeight.w900, color: TrcPalette.navy)), Text('${need.category} • Prioritas ${need.priority}', style: trcText(size: 10.5, color: TrcPalette.muted))])), TrcStatusPill(label: need.status, tone: trcNeedTone(need.status))]),
       const SizedBox(height: 12),
@@ -291,33 +377,19 @@ class _NeedCard extends StatelessWidget {
       if (need.followUp != null) Text('Tindak lanjut: ${need.followUp}', style: trcText(size: 10.5, color: TrcPalette.muted)),
       const Divider(height: 18, color: TrcPalette.line),
       ...need.logs.map((Map<String, dynamic> log) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('• ${log['status']} — ${store.formatDateTime(log['at']?.toString())}${log['note'] == null ? '' : ' (${log['note']})'}', style: trcText(size: 9.7, color: TrcPalette.muted)))),
-      if (need.status == TrcNeedStatus.identified) ...<Widget>[
-        const SizedBox(height: 9),
-        TrcButton(label: 'Ajukan ke Logistik', variant: TrcButtonVariant.navy, onPressed: () {
-          store.updateNeed(task.no, need, TrcNeedStatus.submitted, followUp: 'Menunggu diterima jalur koordinasi.', logNote: 'Diajukan oleh $trcOperatorName');
-          store.send('Pengajuan kebutuhan: ${need.name}', task.no);
-          store.showMessage('Kebutuhan diajukan. Menunggu tindak lanjut.');
-        }),
-      ],
       if (need.status == TrcNeedStatus.distributed) ...<Widget>[
         const SizedBox(height: 9),
-        TrcButton(label: 'Konfirmasi Barang Diterima', icon: Icons.check_rounded, variant: TrcButtonVariant.orange, onPressed: () {
-          store.updateNeed(task.no, need, TrcNeedStatus.received, received: need.prepared ?? need.approved ?? need.quantity, followUp: 'Penerimaan dikonfirmasi tim.', logNote: 'Dikonfirmasi $trcOperatorName');
-          store.send('Konfirmasi penerimaan: ${need.name}', task.no);
-          store.showMessage('Penerimaan barang dikonfirmasi.');
-        }),
-      ],
-      if (next != null && need.status != TrcNeedStatus.identified && need.status != TrcNeedStatus.received && need.status != TrcNeedStatus.distributed) ...<Widget>[
-        const SizedBox(height: 9),
-        OutlinedButton(onPressed: () {
-          if (next == TrcNeedStatus.approved) {
-            store.updateNeed(task.no, need, next, approved: need.quantity, prepared: 0, received: 0, followUp: 'Menunggu penyiapan oleh Logistik.', logNote: 'Simulasi respons Logistik');
-          } else if (next == TrcNeedStatus.prepared) {
-            store.updateNeed(task.no, need, next, prepared: need.approved ?? need.quantity, followUp: 'Barang disiapkan (simulasi).', logNote: 'Simulasi respons Logistik');
-          } else {
-            store.updateNeed(task.no, need, next, followUp: 'Status contoh dari proses Logistik.', logNote: 'Simulasi respons Logistik');
-          }
-        }, style: OutlinedButton.styleFrom(side: const BorderSide(color: TrcPalette.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9))), child: Text('Simulasi prototipe: respons Logistik → $next', style: trcText(size: 10, color: TrcPalette.muted))),
+        TrcButton(
+          label: 'Konfirmasi Barang Diterima',
+          icon: Icons.check_rounded,
+          variant: TrcButtonVariant.orange,
+          onPressed: () async {
+            await store.confirmResourceReceipt(
+              taskNo: task.no,
+              need: need,
+            );
+          },
+        ),
       ],
     ]));
   }
@@ -342,7 +414,6 @@ class _TrcActiveTaskScreenState extends State<TrcActiveTaskScreen> {
   Widget build(BuildContext context) {
     final TrcStore store = Get.find<TrcStore>();
     final TrcTask task = store.task(_taskNoFromArgs());
-    final String? distance = store.distanceTo(task);
     Future<void> advance(int step) async {
       final bool ok = await store.advance(task.no, step);
       if (ok) store.showMessage('Status: ${TrcTaskSteps.all[step]}');
@@ -398,12 +469,63 @@ class _TrcActiveTaskScreenState extends State<TrcActiveTaskScreen> {
         ])),
         const TrcSectionTitle('Update terkirim'),
         if (current.updates.isEmpty) const TrcCard(child: Center(child: Text('Belum ada update.')))
-        else ...current.updates.map((Map<String, dynamic> update) => TrcCard(margin: const EdgeInsets.only(bottom: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Row(children: <Widget>[Expanded(child: Text(store.formatDateTime(update['at']?.toString()), style: trcText(size: 10, color: TrcPalette.muted))), TrcStatusPill(label: _outboxStatus(store, update['outbox']?.toString()), tone: trcSyncTone(_outboxStatus(store, update['outbox']?.toString()))) ]),
-              const SizedBox(height: 5),
-              Text(update['summary']?.toString() ?? 'Update lapangan', style: trcText(size: 12.5, color: TrcPalette.navy)),
-              Text('${update['photos'] ?? 0} foto • ${update['by'] ?? trcOperatorName}', style: trcText(size: 10.5, color: TrcPalette.muted)),
-            ]))),
+        
+        else
+          ...current.updates.map(
+            (Map<String, dynamic> update) => TrcCard(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          store.formatDateTime(update['at']?.toString()),
+                          style: trcText(
+                            size: 10,
+                            color: TrcPalette.muted,
+                          ),
+                        ),
+                      ),
+                      TrcStatusPill(
+                        label: update['source'] == 'server'
+                            ? 'Terkirim'
+                            : _outboxStatus(
+                                store,
+                                update['outbox']?.toString(),
+                              ),
+                        tone: trcSyncTone(
+                          update['source'] == 'server'
+                              ? 'Berhasil Tersinkronisasi'
+                              : _outboxStatus(
+                                  store,
+                                  update['outbox']?.toString(),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    update['summary']?.toString() ?? 'Update lapangan',
+                    style: trcText(
+                      size: 12.5,
+                      color: TrcPalette.navy,
+                    ),
+                  ),
+                  Text(
+                    '${update['photos'] ?? 0} foto • ${update['by'] ?? trcOperatorName}',
+                    style: trcText(
+                      size: 10.5,
+                      color: TrcPalette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
       ]);
     });
   }

@@ -15,13 +15,10 @@ class TrcLoginScreen extends StatefulWidget {
 }
 
 class _TrcLoginScreenState extends State<TrcLoginScreen> {
-  final TextEditingController _email = TextEditingController(
-    text: 'nama@jemberkab.go.id',
-  );
-  final TextEditingController _password = TextEditingController(
-    text: '••••••••••',
-  );
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _password = TextEditingController();
   bool _remember = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -30,13 +27,32 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
     super.dispose();
   }
 
-  void _login() {
+  Future<void> _login() async {
+    if (_isLoading) return;
+
     if (_email.text.trim().isEmpty || _password.text.isEmpty) {
       Get.find<TrcStore>().showMessage('Email dan password wajib diisi.');
       return;
     }
-    Get.find<TrcStore>().setLogged(true);
-    Get.offNamed<void>(TrcRoutes.dashboard);
+
+    setState(() => _isLoading = true);
+
+    try {
+      final TrcStore store = Get.find<TrcStore>();
+
+      final bool success = await store.login(
+        _email.text.trim(),
+        _password.text,
+      );
+
+      if (success) {
+        Get.offNamed<void>(TrcRoutes.dashboard);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -264,25 +280,16 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 9),
                                 SizedBox(
                                   height: 56,
-                                  child: ElevatedButton.icon(
-                                    onPressed: _login,
-                                    icon: const Icon(
-                                      Icons.logout_rounded,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      'Masuk',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _login,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: TrcPalette.navy,
                                       foregroundColor: Colors.white,
+                                      disabledBackgroundColor: TrcPalette.navy
+                                          .withOpacity(.7),
+                                      disabledForegroundColor: Colors.white,
                                       elevation: 5,
                                       shadowColor: TrcPalette.navy.withOpacity(
                                         .24,
@@ -291,6 +298,54 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
+                                    child: _isLoading
+                                        ? Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const SizedBox(
+                                                width: 19,
+                                                height: 19,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2.2,
+                                                  valueColor:
+                                                      AlwaysStoppedAnimation<
+                                                        Color
+                                                      >(Colors.white),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Text(
+                                                'Sedang masuk...',
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                              ),
+                                            ],
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(
+                                                Icons.logout_rounded,
+                                                size: 18,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                'Masuk',
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
                                   ),
                                 ),
                               ],
