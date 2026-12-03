@@ -133,6 +133,26 @@ class _PrabencanaDashboardScreenState extends State<PrabencanaDashboardScreen> {
               ),
             ),
           ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+            child: PrabencanaButton(
+              label: 'Catat Aktivitas Operasional',
+              icon: Icons.edit_note_rounded,
+              onPressed: () {
+                Get.to<void>(
+                  () => ActivityProgramSelectorScreen(
+                    onProgramSelected: (String program) {
+                      Get.offNamed<void>(
+                        PrabencanaRoutes.form,
+                        arguments: <String, dynamic>{'program': program},
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
           PrabencanaSection(
             title: 'Ringkasan',
             action: InkWell(
@@ -298,25 +318,6 @@ class _PrabencanaDashboardScreenState extends State<PrabencanaDashboardScreen> {
                       ],
                     ],
                   ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-            child: PrabencanaButton(
-              label: 'Catat Aktivitas Operasional',
-              icon: Icons.edit_note_rounded,
-              onPressed: () {
-                Get.to<void>(
-                  () => ActivityProgramSelectorScreen(
-                    onProgramSelected: (String program) {
-                      Get.offNamed<void>(
-                        PrabencanaRoutes.form,
-                        arguments: <String, dynamic>{'program': program},
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
           ),
         ],
       );
