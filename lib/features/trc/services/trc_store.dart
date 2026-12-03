@@ -1117,6 +1117,8 @@ return false;
 Future<bool> confirmResourceReceipt({
   required String taskNo,
   required TrcNeed need,
+  required int receivedQuantity,
+  required String receiptNote,
 }) async {
   try {
     final TrcTask target = task(taskNo);
@@ -1139,11 +1141,18 @@ Future<bool> confirmResourceReceipt({
       return false;
     }
 
+    if (receivedQuantity <= 0 || receivedQuantity > preparedQuantity) {
+      showMessage(
+        'Jumlah diterima harus lebih dari 0 dan tidak boleh melebihi $preparedQuantity ${need.unit}.',
+      );
+      return false;
+    }
+    
     final response = await _apiService.patch(
       '/trc/assignments/$assignmentId/resource-requests/${need.id}/receipt',
       data: <String, dynamic>{
-        'received_quantity': preparedQuantity,
-        'receipt_note': 'Penerimaan dikonfirmasi oleh tim TRC.',
+        'received_quantity': receivedQuantity,
+        'receipt_note': receiptNote,
       },
     );
 

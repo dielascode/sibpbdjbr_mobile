@@ -227,8 +227,9 @@ class TrcDetailScreen extends StatelessWidget {
           const TrcNotice(
             tone: 'navy',
             child: Text(
-              'Kebutuhan hanya berstatus usulan sampai disetujui bagian Logistik. '
-              'Barang belum dialokasikan.',
+              'Tim Lapangan mengajukan kebutuhan, memantau persiapan dan distribusi, '
+              'serta mengonfirmasi jumlah barang yang benar-benar diterima. '
+              'Persiapan dan distribusi dikelola Admin Logistik.',
             ),
           ),
         ],
@@ -361,14 +362,42 @@ class TrcNeedsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final TrcStore store = Get.find<TrcStore>();
     final TrcTask task = store.task(_taskNoFromArgs());
-    final List<(String, String, List<String>)> groups = <(String, String, List<String>)>[
-      ('A. Diidentifikasi tim lapangan', 'Belum diajukan ke Logistik.', <String>[TrcNeedStatus.identified]),
-      ('B. Sudah diajukan', 'Menunggu diterima jalur koordinasi.', <String>[TrcNeedStatus.submitted]),
-      ('C. Ditolak Logistik', 'Periksa catatan penolakan dan ajukan kebutuhan kembali bila diperlukan.', <String>[TrcNeedStatus.rejected]),
-      ('D. Diteruskan ke proses Logistik', 'Menunggu keputusan.', <String>[TrcNeedStatus.waitingApproval]),
-      ('E. Disetujui', 'Belum berarti barang sudah disiapkan.', <String>[TrcNeedStatus.approved]),
-      ('F. Sedang disiapkan', 'Logistik menyiapkan barang.', <String>[TrcNeedStatus.prepared]),
-      ('G. Disalurkan dan diterima', 'Konfirmasi hanya jika barang benar-benar diterima.', <String>[TrcNeedStatus.distributed, TrcNeedStatus.received]),
+      final List<(String, String, List<String>)> groups =
+        <(String, String, List<String>)>[
+      (
+        'A. Diidentifikasi tim lapangan',
+        'Kebutuhan sudah dicatat oleh tim, tetapi belum diajukan.',
+        <String>[TrcNeedStatus.identified],
+      ),
+      (
+        'B. Diajukan ke Admin Logistik',
+        'Menunggu Admin Logistik memproses permintaan.',
+        <String>[
+          TrcNeedStatus.submitted,
+          TrcNeedStatus.waitingApproval,
+          TrcNeedStatus.approved,
+        ],
+      ),
+      (
+        'C. Ditolak',
+        'Periksa catatan penolakan dan ajukan kembali bila diperlukan.',
+        <String>[TrcNeedStatus.rejected],
+      ),
+      (
+        'D. Sedang disiapkan',
+        'Admin Logistik sedang menyiapkan barang.',
+        <String>[TrcNeedStatus.prepared],
+      ),
+      (
+        'E. Sudah didistribusikan',
+        'Barang sudah disalurkan. Konfirmasikan jumlah yang benar-benar diterima.',
+        <String>[TrcNeedStatus.distributed],
+      ),
+      (
+        'F. Sudah diterima',
+        'Penerimaan barang telah dikonfirmasi oleh tim TRC.',
+        <String>[TrcNeedStatus.received],
+      ),
     ];
     return TrcPage(
       title: 'Kebutuhan Tim',
@@ -446,9 +475,124 @@ class _NeedCard extends StatelessWidget {
           icon: Icons.check_rounded,
           variant: TrcButtonVariant.orange,
           onPressed: () async {
+            final int? maxQuantity = need.prepared;
+
+            if (maxQuantity == null || maxQuantity <= 0) {
+              store.showMessage('Jumlah distribusi tidak ditemukan.');
+              return;
+            }
+
+            final quantityController = TextEditingController(
+              text: maxQuantity.toString(),
+            );
+
+            final noteController = TextEditingController(
+              text: 'Penerimaan dikonfirmasi oleh tim TRC.',
+            );
+
+            final result = await showDialog<Map<String, dynamic>>(
+              context: context,
+              builder: (dialogContext) {
+                String? errorMessage;
+
+                return StatefulBuilder(
+                  builder: (context, setDialogState) {
+                    return AlertDialog(
+                      title: const Text('Konfirmasi Penerimaan'),
+                      content: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(
+                              'Jumlah didistribusikan: $maxQuantity ${need.unit}',
+                            ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: quantityController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Jumlah barang diterima',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: noteController,
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'Catatan penerimaan',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            if (errorMessage != null) ...<Widget>[
+                              const SizedBox(height: 8),
+                              Text(
+                                errorMessage!,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: const Text('Batal'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            final int? quantity = int.tryParse(
+                              quantityController.text.trim(),
+                            );
+
+                            if (quantity == null || quantity <= 0) {
+                              setDialogState(() {
+                                errorMessage = 'Masukkan jumlah yang valid.';
+                              });
+                              return;
+                            }
+
+                            if (quantity > maxQuantity) {
+                              setDialogState(() {
+                                errorMessage =
+                                    'Jumlah tidak boleh melebihi $maxQuantity.';
+                              });
+                              return;
+                            }
+
+                            Navigator.pop(
+                              dialogContext,
+                              <String, dynamic>{
+                                'quantity': quantity,
+                                'note': noteController.text.trim().isEmpty
+                                    ? 'Penerimaan dikonfirmasi oleh tim TRC.'
+                                    : noteController.text.trim(),
+                              },
+                            );
+                          },
+                          child: const Text('Konfirmasi'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            );
+
+            quantityController.dispose();
+            noteController.dispose();
+
+            if (result == null) return;
+
             await store.confirmResourceReceipt(
               taskNo: task.no,
               need: need,
+              receivedQuantity: result['quantity'] as int,
+              receiptNote: result['note'] as String,
             );
           },
         ),
