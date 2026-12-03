@@ -43,6 +43,9 @@ class TrcStore extends GetxController {
   final RxMap<String, dynamic> userData = <String, dynamic>{}.obs;
   final RxBool isLoadingAssignments = false.obs;
   final RxBool assignmentsLoadFailed = false.obs;
+  final availableTrcItems = <Map<String, dynamic>>[].obs;
+  final isLoadingTrcItems = false.obs;
+
 
   Future<bool>? _assignmentsRequest;
 
@@ -153,6 +156,7 @@ class TrcStore extends GetxController {
     }
   });
 }
+
 
   Future<bool> _loadAssignments() async {
     isLoadingAssignments.value = true;
@@ -776,6 +780,10 @@ class TrcStore extends GetxController {
   }
 
   void setLogged(bool value) => logged.value = value;
+  void setProfilePhoto(String path) {
+  profilePhotoPath.value = path;
+  _storage.write('trc_profile_photo', path);
+}
 
   void showMessage(String message) {
     Get.snackbar(
@@ -938,41 +946,39 @@ void setReport(String taskNo, Map<String, dynamic> report) {
   _refreshAndSave();
 }
 Future<List<Map<String, dynamic>>> loadAvailableTrcItems({
+  required String category,
   String query = '',
 }) async {
+  if (!['Logistik', 'Peralatan'].contains(category)) {
+    return <Map<String, dynamic>>[];
+  }
+
   try {
     final response = await _apiService.get(
       '/logistik/barang-tersedia',
-      queryParameters: <String, dynamic>{
+      queryParameters: {
+        'category': category,
         if (query.trim().isNotEmpty) 'q': query.trim(),
       },
     );
 
     final dynamic responseData = response.data;
 
-    if (responseData is! Map || responseData['data'] is! List) {
-      throw Exception('Format katalog barang tidak valid.');
+    if (responseData is Map &&
+        responseData['success'] == true &&
+        responseData['data'] is List) {
+      return (responseData['data'] as List)
+          .whereType<Map>()
+          .map(
+            (item) => Map<String, dynamic>.from(item),
+          )
+          .toList();
     }
 
-    return (responseData['data'] as List)
-        .whereType<Map>()
-        .map(
-          (Map item) => Map<String, dynamic>.from(item),
-        )
-        .toList();
-  } on DioException catch (e) {
-    final dynamic data = e.response?.data;
-    final String message = data is Map
-        ? data['message']?.toString() ??
-            'Gagal mengambil katalog barang.'
-        : 'Gagal mengambil katalog barang.';
-
-    showMessage(message);
     return <Map<String, dynamic>>[];
   } catch (e) {
-    showMessage(
-      e.toString().replaceFirst('Exception: ', ''),
-    );
+    showMessage('Gagal mengambil daftar barang tersedia.');
+
     return <Map<String, dynamic>>[];
   }
 }
@@ -1189,6 +1195,7 @@ Future<bool> confirmResourceReceipt({
   }
 }
 
+
 Future<bool> submitFinalReport({
   required String taskNo,
   required String summary,
@@ -1221,7 +1228,7 @@ Future<bool> submitFinalReport({
       return false;
     }
 
-        final List<Map<String, dynamic>> photoMetadata =
+    final List<Map<String, dynamic>> photoMetadata =
         <Map<String, dynamic>>[];
 
     for (final Map<String, dynamic> photo in photos) {
@@ -1264,12 +1271,13 @@ Future<bool> submitFinalReport({
         );
       }
 
-        return true;
+      return true;
     }
 
     showMessage(
       'Server belum mengonfirmasi penyimpanan laporan akhir.',
     );
+
     return false;
   } on DioException catch (e) {
     final dynamic responseData = e.response?.data;
@@ -1291,13 +1299,44 @@ Future<bool> submitFinalReport({
       message = e.message!;
     }
 
+    const String revisionLimitMessage =
+        'Anda hanya bisa melakukan satu kali perbaikan untuk final laporan ini';
+
+    if (message.contains(revisionLimitMessage)) {
+      await Get.dialog<void>(
+        AlertDialog(
+          title: const Text(
+            'Batas Perbaikan Laporan',
+            textAlign: TextAlign.center,
+          ),
+          content: const Text(
+            revisionLimitMessage,
+            textAlign: TextAlign.center,
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Get.back<void>(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+        barrierDismissible: false,
+      );
+
+      return false;
+    }
+
     showMessage(message);
     return false;
   } catch (e) {
-    showMessage(e.toString().replaceFirst('Exception: ', ''));
+    showMessage(
+      e.toString().replaceFirst('Exception: ', ''),
+    );
     return false;
   }
 }
+
 
 
 
@@ -1488,23 +1527,66 @@ Future<bool> submitFinalReport({
 
   void retry(String id) => _simulateSend(id);
 
-  Map<String, dynamic> readDraft(String key) {
-    final dynamic value = _storage.read<dynamic>('trc_draft_$key');
-    return value is Map
-        ? Map<String, dynamic>.from(value)
-        : <String, dynamic>{};
+  
+
+Future<Map<String, dynamic>> readDraft(String key) async {
+  final prefs = await SharedPreferences.getInstance();
+  final String storageKey = 'trc_draft_$key';
+
+  final String? saved = prefs.getString(storageKey);
+
+  if (saved != null && saved.isNotEmpty) {
+    try {
+      final dynamic decoded = jsonDecode(saved);
+
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      // Jika data SharedPreferences tidak valid,
+      // periksa draft lama di GetStorage.
+    }
   }
 
-  void saveDraft(String key, Map<String, dynamic> value) {
-    _storage.write('trc_draft_$key', value);
+  final dynamic oldValue = _storage.read<dynamic>(storageKey);
+
+  if (oldValue is Map) {
+    final Map<String, dynamic> migrated =
+        Map<String, dynamic>.from(oldValue);
+
+    await prefs.setString(
+      storageKey,
+      jsonEncode(migrated),
+    );
+
+    return migrated;
   }
 
-  void removeDraft(String key) => _storage.remove('trc_draft_$key');
+  return <String, dynamic>{};
+}
 
-  void setProfilePhoto(String path) {
-    profilePhotoPath.value = path;
-    _storage.write('trc_profile_photo', path);
-  }
+Future<void> saveDraft(
+  String key,
+  Map<String, dynamic> value,
+) async {
+  final prefs = await SharedPreferences.getInstance();
+
+  await prefs.setString(
+    'trc_draft_$key',
+    jsonEncode(value),
+  );
+}
+
+Future<void> removeDraft(String key) async {
+  final String storageKey = 'trc_draft_$key';
+
+  final prefs = await SharedPreferences.getInstance();
+
+  await prefs.remove(storageKey);
+  await _storage.remove(storageKey);
+}
+
+
 
   void markNotificationRead(String id) {
     final int index = notifications.indexWhere(

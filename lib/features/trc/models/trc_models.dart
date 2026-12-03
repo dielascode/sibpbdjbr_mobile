@@ -475,43 +475,45 @@ class TrcTask {
     }
 
     final Map<String, dynamic>? mappedFinalReport =
-        finalReport.isEmpty
-            ? null
-            : <String, dynamic>{
-                'status': mapFinalReportStatus(finalReport['status']) ??
-                    TrcReportStatus.waiting,
-                'summary': finalReport['summary']?.toString() ?? '',
-                'handover': finalReport['handover'] == true ||
-                    finalReport['handover'] == 1 ||
-                    finalReport['handover']?.toString() == '1',
-                'fields': _map(finalReportData['fields']),
-                'checklist': finalReport['checklist'] is List
-                    ? (finalReport['checklist'] as List)
-                        .map((dynamic item) => item.toString())
-                        .toList()
-                    : <String>[],
-                'photos': finalReportAttachments,
-                'note': finalReport['review_note']?.toString() ?? '',
-                'revision': finalReport['revision'] is num
-                    ? (finalReport['revision'] as num).toInt()
-                    : int.tryParse(
-                          finalReport['revision']?.toString() ?? '0',
-                        ) ??
-                        0,
-                'at': finalReport['submitted_at']?.toString() ??
-                    finalReport['created_at']?.toString() ??
-                    '',
-                'final_condition':
-                    finalReport['final_condition']?.toString() ?? '',
-                'handling_result':
-                    finalReport['handling_result']?.toString() ?? '',
-                'remaining_impact':
-                    finalReport['remaining_impact']?.toString() ?? '',
-                'recommendation':
-                    finalReport['recommendation']?.toString() ?? '',
-                'handover_note':
-                    finalReport['handover_note']?.toString() ?? '',
-              };
+    finalReport.isEmpty
+        ? null
+        : <String, dynamic>{
+            'status': mapFinalReportStatus(finalReport['status']) ??
+                TrcReportStatus.waiting,
+            'summary': finalReport['summary']?.toString() ?? '',
+            'handover': finalReport['handover'] == true ||
+                finalReport['handover'] == 1 ||
+                finalReport['handover']?.toString() == '1',
+            'fields': _map(finalReportData['fields']),
+            'checklist': finalReport['checklist'] is List
+                ? (finalReport['checklist'] as List)
+                    .map((dynamic item) => item.toString())
+                    .toList()
+                : <String>[],
+            'photos': finalReportAttachments,
+            'note': finalReport['review_note']?.toString() ?? '',
+            'revision': finalReport['revision'] is num
+                ? (finalReport['revision'] as num).toInt()
+                : int.tryParse(
+                      finalReport['revision']?.toString() ?? '0',
+                    ) ??
+                    0,
+            'at': finalReport['submitted_at']?.toString() ??
+                finalReport['created_at']?.toString() ??
+                '',
+            'started_at': finalReport['started_at']?.toString(),
+            'verified_at': finalReport['verified_at']?.toString(),
+            'final_condition':
+                finalReport['final_condition']?.toString() ?? '',
+            'handling_result':
+                finalReport['handling_result']?.toString() ?? '',
+            'remaining_impact':
+                finalReport['remaining_impact']?.toString() ?? '',
+            'recommendation':
+                finalReport['recommendation']?.toString() ?? '',
+            'handover_note':
+                finalReport['handover_note']?.toString() ?? '',
+          };
     final String status = json['status']?.toString() ?? 'new';
 
     final Map<String, int> statusSteps = {
