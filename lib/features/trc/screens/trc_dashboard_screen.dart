@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../models/trc_models.dart';
 import '../services/trc_actions.dart';
 import '../services/trc_store.dart';
@@ -38,7 +39,7 @@ class _TrcDashboardScreenState extends State<TrcDashboardScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 7, 16, 12),
             child: Row(children: <Widget>[
-              const TrcLogo(size: 44),
+              const AppLogo(size: 44),
               const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                 Text('TIM LAPANGAN', style: trcText(size: 17, weight: FontWeight.w900, color: TrcPalette.navy)),

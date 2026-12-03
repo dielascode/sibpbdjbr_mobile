@@ -144,67 +144,6 @@ IconData trcTypeIcon(String type) {
   }
 }
 
-class TrcLogo extends StatelessWidget {
-  const TrcLogo({super.key, this.size = 44});
-  final double size;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: TrcPalette.navy,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Center(
-        child: Container(
-          width: size * .79,
-          height: size * .79,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-          child: CustomPaint(painter: _TrcLogoPainter()),
-        ),
-      ),
-    ),
-  );
-}
-
-class _TrcLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path outer = Path()
-      ..moveTo(size.width * .5, size.height * .12)
-      ..lineTo(size.width * .87, size.height * .78)
-      ..lineTo(size.width * .13, size.height * .78)
-      ..close();
-    canvas.drawPath(
-      outer,
-      Paint()
-        ..color = TrcPalette.brand
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawPath(
-      outer,
-      Paint()
-        ..color = TrcPalette.navy
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.width * .07
-        ..strokeJoin = StrokeJoin.round,
-    );
-    final Path inner = Path()
-      ..moveTo(size.width * .5, size.height * .34)
-      ..lineTo(size.width * .68, size.height * .68)
-      ..lineTo(size.width * .32, size.height * .68)
-      ..close();
-    canvas.drawPath(inner, Paint()..color = TrcPalette.navy);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class TrcButton extends StatelessWidget {
   const TrcButton({
     super.key,
