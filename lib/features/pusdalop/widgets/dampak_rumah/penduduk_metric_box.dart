@@ -60,7 +60,7 @@ class PendudukMetricBox extends StatelessWidget {
                   ),
                 ),
                 const Icon(
-                  Icons.dialpad_rounded,
+                  Icons.edit_rounded,
                   size: 16,
                   color: Color(0xFF94A3B8),
                 ),
