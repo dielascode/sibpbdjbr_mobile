@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../../models/detail_dampak/detail_dampak_model.dart';
 
-class TactileTallyDialSheet extends StatefulWidget {
+class DampakNumericInputSheet extends StatefulWidget {
   final String sectionTitle;
   final List<DampakFieldItem> fields;
   final int initialFieldIndex;
   final ValueChanged<Map<String, int>> onSave;
 
-  const TactileTallyDialSheet({
+  const DampakNumericInputSheet({
     super.key,
     required this.sectionTitle,
     required this.fields,
@@ -18,12 +18,14 @@ class TactileTallyDialSheet extends StatefulWidget {
   }) : assert(fields.length > 0);
 
   @override
-  State<TactileTallyDialSheet> createState() => _TactileTallyDialSheetState();
+  State<DampakNumericInputSheet> createState() =>
+      _DampakNumericInputSheetState();
 }
 
-class _TactileTallyDialSheetState extends State<TactileTallyDialSheet> {
+class _DampakNumericInputSheetState extends State<DampakNumericInputSheet> {
   late int _activeIndex;
-  bool _replaceOnNextDigit = true;
+  late final TextEditingController _valueController;
+  late final FocusNode _valueFocusNode;
 
   DampakFieldItem get _currentField => widget.fields[_activeIndex];
 
@@ -33,44 +35,43 @@ class _TactileTallyDialSheetState extends State<TactileTallyDialSheet> {
     _activeIndex = widget.initialFieldIndex
         .clamp(0, widget.fields.length - 1)
         .toInt();
+    _valueController = TextEditingController(
+      text: _currentField.value.toString(),
+    );
+    _valueFocusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _valueController.dispose();
+    _valueFocusNode.dispose();
+    super.dispose();
   }
 
   void _selectField(int index) {
     HapticFeedback.selectionClick();
+    final text = widget.fields[index].value.toString();
     setState(() {
       _activeIndex = index;
-      _replaceOnNextDigit = true;
+      _valueController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
     });
+    _valueFocusNode.requestFocus();
   }
 
-  void _onDigitPress(int digit) {
-    HapticFeedback.lightImpact();
+  void _onValueChanged(String value) {
     setState(() {
-      final nextValue = _replaceOnNextDigit || _currentField.value == 0
-          ? '$digit'
-          : '${_currentField.value}$digit';
-      final parsedValue = int.tryParse(nextValue);
-      if (parsedValue != null) {
-        _currentField.value = parsedValue;
-        _replaceOnNextDigit = false;
-      }
-    });
-  }
-
-  void _onBackspace() {
-    HapticFeedback.lightImpact();
-    setState(() {
-      _currentField.value = _currentField.value ~/ 10;
-      _replaceOnNextDigit = _currentField.value == 0;
+      _currentField.value = int.tryParse(value) ?? 0;
     });
   }
 
   void _resetValue() {
     HapticFeedback.mediumImpact();
-    setState(() {
-      _currentField.value = 0;
-      _replaceOnNextDigit = true;
-    });
+    _valueController.clear();
+    _valueFocusNode.requestFocus();
+    setState(() => _currentField.value = 0);
   }
 
   void _save() {
@@ -204,62 +205,63 @@ class _TactileTallyDialSheetState extends State<TactileTallyDialSheet> {
                         color: Color(0xFF9A3412),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: Text(
-                        '${_currentField.value}${_currentField.unitSuffix}',
-                        style: const TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
+                    TextField(
+                      controller: _valueController,
+                      focusNode: _valueFocusNode,
+                      autofocus: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: false,
+                        signed: false,
                       ),
+                      textInputAction: _activeIndex < widget.fields.length - 1
+                          ? TextInputAction.next
+                          : TextInputAction.done,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        TextInputFormatter.withFunction((oldValue, newValue) {
+                          return newValue.text.isEmpty ||
+                                  int.tryParse(newValue.text) != null
+                              ? newValue
+                              : oldValue;
+                        }),
+                      ],
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        hintText: '0',
+                        suffixText: _currentField.unitSuffix.isEmpty
+                            ? null
+                            : _currentField.unitSuffix,
+                      ),
+                      onChanged: _onValueChanged,
+                      onSubmitted: (_) {
+                        if (_activeIndex < widget.fields.length - 1) {
+                          _selectField(_activeIndex + 1);
+                        } else {
+                          _valueFocusNode.unfocus();
+                        }
+                      },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              _buildKeypadRow([1, 2, 3]),
-              const SizedBox(height: 8),
-              _buildKeypadRow([4, 5, 6]),
-              const SizedBox(height: 8),
-              _buildKeypadRow([7, 8, 9]),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _KeyButton(
-                      label: 'Reset 0',
-                      backgroundColor: const Color(0xFFFEF2F2),
-                      borderColor: const Color(0xFFFECACA),
-                      textColor: const Color(0xFFDC2626),
-                      fontSize: 12.5,
-                      onTap: _resetValue,
-                    ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _resetValue,
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: const Text('Reset 0'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _KeyButton(
-                      label: '0',
-                      backgroundColor: const Color(0xFFF8FAFC),
-                      borderColor: const Color(0xFFE2E8F0),
-                      textColor: const Color(0xFF0F172A),
-                      onTap: () => _onDigitPress(0),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _KeyButton(
-                      icon: Icons.backspace_outlined,
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      borderColor: const Color(0xFFCBD5E1),
-                      textColor: const Color(0xFF334155),
-                      onTap: _onBackspace,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 4),
               Row(
                 children: [
                   if (_activeIndex > 0) ...[
@@ -324,75 +326,6 @@ class _TactileTallyDialSheetState extends State<TactileTallyDialSheet> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKeypadRow(List<int> digits) {
-    return Row(
-      children: [
-        for (var index = 0; index < digits.length; index++) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(
-            child: _KeyButton(
-              label: '${digits[index]}',
-              backgroundColor: const Color(0xFFF8FAFC),
-              borderColor: const Color(0xFFE2E8F0),
-              textColor: const Color(0xFF0F172A),
-              onTap: () => _onDigitPress(digits[index]),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _KeyButton extends StatelessWidget {
-  final String? label;
-  final IconData? icon;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color textColor;
-  final double fontSize;
-  final VoidCallback onTap;
-
-  const _KeyButton({
-    this.label,
-    this.icon,
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.textColor,
-    this.fontSize = 22,
-    required this.onTap,
-  }) : assert(label != null || icon != null);
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: backgroundColor,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor),
-          ),
-          child: icon == null
-              ? Text(
-                  label!,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w800,
-                    color: textColor,
-                  ),
-                )
-              : Icon(icon, size: 22, color: textColor),
         ),
       ),
     );

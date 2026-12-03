@@ -581,27 +581,13 @@ class LogisticStockDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      const Expanded(
-                        child: Text(
-                          'Total stok tersedia',
-                          style: TextStyle(
-                            color: logisticMute,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
+                  _InfoRow(
+                    label: 'Total stok tersedia',
+                    value:
                         '${logisticNumber(item.totalQtyAvailable.round())} ${item.unitName}',
-                        style: TextStyle(
-                          color: isEmpty ? logisticBad : logisticNavy,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
+                    valueColor: isEmpty ? logisticBad : logisticNavy,
+                    valueFontSize: 10,
+                    last: true,
                   ),
                   const Divider(color: logisticLine, height: 18),
                   _InfoRow(
@@ -772,11 +758,15 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
   final bool last;
+  final Color? valueColor;
+  final double valueFontSize;
 
   const _InfoRow({
     required this.label,
     required this.value,
     this.last = false,
+    this.valueColor,
+    this.valueFontSize = 10.5,
   });
 
   @override
@@ -807,9 +797,9 @@ class _InfoRow extends StatelessWidget {
             Expanded(
               child: Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: logisticInk,
+                style: TextStyle(
+                  fontSize: valueFontSize,
+                  color: valueColor ?? logisticInk,
                   fontWeight: FontWeight.w700,
                 ),
               ),

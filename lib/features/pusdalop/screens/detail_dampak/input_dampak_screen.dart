@@ -4,7 +4,7 @@ import '../../controllers/detail_dampak/detail_dampak_controller.dart';
 import '../../models/detail_dampak/detail_dampak_model.dart';
 import '../../widgets/detail_dampak/dampak_input_section_card.dart';
 import '../../widgets/detail_dampak/detail_dampak_app_bar.dart';
-import '../../widgets/detail_dampak/tactile_tally_dial_sheet.dart';
+import '../../widgets/detail_dampak/dampak_numeric_input_sheet.dart';
 
 class InputDampakScreen extends StatefulWidget {
   final DetailDampakController controller;
@@ -62,7 +62,7 @@ class _InputDampakScreenState extends State<InputDampakScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => TactileTallyDialSheet(
+      builder: (_) => DampakNumericInputSheet(
         sectionTitle: 'Dampak Rumah',
         initialFieldIndex: initialIndex,
         fields: [
@@ -98,7 +98,7 @@ class _InputDampakScreenState extends State<InputDampakScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => TactileTallyDialSheet(
+      builder: (_) => DampakNumericInputSheet(
         sectionTitle: 'Dampak Infrastruktur',
         initialFieldIndex: initialIndex,
         fields: [

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../controllers/dampak_rumah/dampak_penduduk_controller.dart';
 import '../../models/dampak_rumah/dampak_penduduk_model.dart';
 import '../../widgets/dampak_rumah/dampak_korban_card.dart';
 import '../../widgets/dampak_rumah/dampak_penduduk_app_bar.dart';
 import '../../widgets/dampak_rumah/dampak_penduduk_card.dart';
-import '../../widgets/dampak_rumah/penduduk_tally_dial_sheet.dart';
+import '../../widgets/dampak_rumah/penduduk_numeric_input_sheet.dart';
 
 class DampakPendudukScreen extends StatefulWidget {
   /// ID angka laporan dari database Laravel, mis. '1'
@@ -42,13 +43,13 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
     }
   }
 
-  void _openPendudukDialSheet({int initialFieldIndex = 0}) {
+  void _openPendudukInputSheet({int initialFieldIndex = 0}) {
     final p = _controller.dampakPenduduk;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PendudukTallyDialSheet(
+      builder: (_) => PendudukNumericInputSheet(
         sectionTitle: 'Dampak Penduduk',
         initialFieldIndex: initialFieldIndex,
         fields: [
@@ -87,16 +88,8 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
             label: 'Jiwa Tertangani',
             value: p.jiwaTertangani,
           ),
-          PendudukDialField(
-            key: 'lansia',
-            label: 'Lansia',
-            value: p.lansia,
-          ),
-          PendudukDialField(
-            key: 'balita',
-            label: 'Balita',
-            value: p.balita,
-          ),
+          PendudukDialField(key: 'lansia', label: 'Lansia', value: p.lansia),
+          PendudukDialField(key: 'balita', label: 'Balita', value: p.balita),
           PendudukDialField(
             key: 'ibu_hamil',
             label: 'Ibu hamil',
@@ -109,31 +102,23 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
     );
   }
 
-  void _openKorbanDialSheet({int initialFieldIndex = 0}) {
+  void _openKorbanInputSheet({int initialFieldIndex = 0}) {
     final k = _controller.dampakKorban;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PendudukTallyDialSheet(
+      builder: (_) => PendudukNumericInputSheet(
         sectionTitle: 'Dampak Korban',
         initialFieldIndex: initialFieldIndex,
         fields: [
-          PendudukDialField(
-            key: 'luka',
-            label: 'Luka-luka',
-            value: k.luka,
-          ),
+          PendudukDialField(key: 'luka', label: 'Luka-luka', value: k.luka),
           PendudukDialField(
             key: 'meninggal',
             label: 'Meninggal',
             value: k.meninggal,
           ),
-          PendudukDialField(
-            key: 'hilang',
-            label: 'Hilang',
-            value: k.hilang,
-          ),
+          PendudukDialField(key: 'hilang', label: 'Hilang', value: k.hilang),
         ],
         onSave: (values) =>
             _simpan(() => _controller.updateDampakKorban(values)),
@@ -174,16 +159,16 @@ class _DampakPendudukScreenState extends State<DampakPendudukScreen> {
         children: [
           DampakPendudukCard(
             data: _controller.dampakPenduduk,
-            onEditTap: () => _openPendudukDialSheet(initialFieldIndex: 0),
+            onEditTap: () => _openPendudukInputSheet(initialFieldIndex: 0),
             onFieldTap: (index) =>
-                _openPendudukDialSheet(initialFieldIndex: index),
+                _openPendudukInputSheet(initialFieldIndex: index),
           ),
           const SizedBox(height: 16),
           DampakKorbanCard(
             data: _controller.dampakKorban,
-            onEditTap: () => _openKorbanDialSheet(initialFieldIndex: 0),
+            onEditTap: () => _openKorbanInputSheet(initialFieldIndex: 0),
             onFieldTap: (index) =>
-                _openKorbanDialSheet(initialFieldIndex: index),
+                _openKorbanInputSheet(initialFieldIndex: index),
           ),
         ],
       ),

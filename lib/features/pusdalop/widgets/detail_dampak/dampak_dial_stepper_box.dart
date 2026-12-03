@@ -62,7 +62,7 @@ class DampakDialStepperBox extends StatelessWidget {
                       ),
                     ),
                     const Icon(
-                      Icons.dialpad_rounded,
+                      Icons.edit_rounded,
                       size: 20,
                       color: Color(0xFF0E2A47),
                     ),

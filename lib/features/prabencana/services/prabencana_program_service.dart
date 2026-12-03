@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../../core/services/api_service.dart';
@@ -61,6 +62,8 @@ class PrabencanaProgramService {
     required String leaderName,
     required String phoneNumber,
     String? fileSkPath,
+    Uint8List? fileSkBytes,
+    String? fileSkName,
   }) async {
     final map = <String, dynamic>{
       'village_id': villageId,
@@ -68,8 +71,17 @@ class PrabencanaProgramService {
       'phone_number': phoneNumber,
     };
 
-    final hasFile = fileSkPath != null && fileSkPath.isNotEmpty;
-    if (hasFile) {
+    var hasFile = false;
+    if (fileSkBytes != null && fileSkBytes.isNotEmpty) {
+      hasFile = true;
+      map['file_sk'] = MultipartFile.fromBytes(
+        fileSkBytes,
+        filename: (fileSkName != null && fileSkName.isNotEmpty)
+            ? fileSkName
+            : 'sk_destana.pdf',
+      );
+    } else if (fileSkPath != null && fileSkPath.isNotEmpty) {
+      hasFile = true;
       map['file_sk'] = await MultipartFile.fromFile(
         fileSkPath,
         filename: fileSkPath.split(RegExp(r'[/\\]')).last,
@@ -239,6 +251,8 @@ class PrabencanaProgramService {
     int jumlahGuru = 0,
     int jumlahTenagaKependidikan = 0,
     String? dokumenSpabPath,
+    Uint8List? dokumenSpabBytes,
+    String? dokumenSpabName,
   }) async {
     final map = <String, dynamic>{
       'subdistrict_id': subdistrictId,
@@ -258,8 +272,17 @@ class PrabencanaProgramService {
       'jumlah_tenaga_kependidikan': jumlahTenagaKependidikan,
     };
 
-    final hasFile = dokumenSpabPath != null && dokumenSpabPath.isNotEmpty;
-    if (hasFile) {
+    var hasFile = false;
+    if (dokumenSpabBytes != null && dokumenSpabBytes.isNotEmpty) {
+      hasFile = true;
+      map['dokumen_spab'] = MultipartFile.fromBytes(
+        dokumenSpabBytes,
+        filename: (dokumenSpabName != null && dokumenSpabName.isNotEmpty)
+            ? dokumenSpabName
+            : 'dokumen_spab.pdf',
+      );
+    } else if (dokumenSpabPath != null && dokumenSpabPath.isNotEmpty) {
+      hasFile = true;
       map['dokumen_spab'] = await MultipartFile.fromFile(
         dokumenSpabPath,
         filename: dokumenSpabPath.split(RegExp(r'[/\\]')).last,

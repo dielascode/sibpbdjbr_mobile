@@ -1,13 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../models/trc_models.dart';
 import '../services/trc_actions.dart';
 import '../services/trc_store.dart';
 import '../widgets/trc_widgets.dart';
 
-class TrcDashboardScreen extends StatelessWidget {
+class TrcDashboardScreen extends StatefulWidget {
   const TrcDashboardScreen({super.key});
+
+  @override
+  State<TrcDashboardScreen> createState() =>
+      _TrcDashboardScreenState();
+}
+
+class _TrcDashboardScreenState extends State<TrcDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      Get.find<TrcStore>().loadAssignments();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +39,7 @@ class TrcDashboardScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 7, 16, 12),
             child: Row(children: <Widget>[
-              const TrcLogo(size: 44),
+              const AppLogo(size: 44),
               const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                 Text('TIM LAPANGAN', style: trcText(size: 17, weight: FontWeight.w900, color: TrcPalette.navy)),
@@ -35,12 +53,68 @@ class TrcDashboardScreen extends StatelessWidget {
           ),
           Expanded(child: Obx(() {
             final List<TrcTask> allTasks = store.tasks.toList();
-            final List<TrcTask> newTasks = allTasks.where((TrcTask t) => t.state < 0).toList();
-            final List<TrcTask> moving = allTasks.where((TrcTask t) => t.state == 0 || t.state == 1).toList();
-            final List<TrcTask> handling = allTasks.where((TrcTask t) => t.state >= 2 && t.state <= 5).toList();
-            final List<TrcTask> active = allTasks.where((TrcTask t) => t.state >= 0 && t.state < 6).toList();
-            final int completedCount = 13 + store.history.length + allTasks.where((TrcTask t) => t.state == 6).length;
+
+            // Penugasan baru dari server.
+            final List<TrcTask> newTasks = allTasks
+                .where((TrcTask t) => t.state < 0)
+                .toList();
+
+            // Status diterima dan sedang menuju lokasi.
+            final List<TrcTask> moving = allTasks
+                .where((TrcTask t) => t.state == 0 || t.state == 1)
+                .toList();
+
+            // Status tiba di lokasi dan sedang melakukan penanganan.
+            final List<TrcTask> handling = allTasks
+                .where((TrcTask t) => t.state == 2 || t.state == 3)
+                .toList();
+
+            // Semua tugas yang masih dalam proses.
+            final List<TrcTask> active = allTasks
+                .where((TrcTask t) => t.state >= 0 && t.state <= 3)
+                .toList();
+
+            // Hanya menghitung tugas selesai yang memang ada di data tugas.
+            final int completedCount = allTasks
+                .where((TrcTask t) => t.state == 6)
+                .length;
             return ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 0, 16, 22), children: <Widget>[
+              if (store.isLoadingAssignments.value)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 10),
+                      Text('Memuat penugasan dari server...'),
+                    ],
+                  ),
+                ),
+
+              if (store.assignmentsLoadFailed.value)
+                TrcCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Penugasan gagal dimuat dari server.',
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: () {
+                          store.loadAssignments();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -84,7 +158,11 @@ class TrcDashboardScreen extends StatelessWidget {
                 TrcButton(label: 'Hubungi Pusdalops', icon: Icons.phone_outlined, onPressed: trcCallPusdalops),
               ])),
               const SizedBox(height: 6),
-              Text('Data demonstrasi untuk prototipe, bukan data kejadian resmi BPBD.', textAlign: TextAlign.center, style: trcText(size: 9.5, color: TrcPalette.muted)),
+              Text(
+                'Data penugasan ditampilkan berdasarkan informasi dari server BPBD.',
+                textAlign: TextAlign.center,
+                style: trcText(size: 9.5, color: TrcPalette.muted),
+              ),
             ]);
           })),
           const TrcBottomNavigation(),

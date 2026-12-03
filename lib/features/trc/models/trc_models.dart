@@ -34,6 +34,7 @@ abstract final class TrcRoutes {
 abstract final class TrcNeedStatus {
   static const String identified = 'BELUM DIAJUKAN';
   static const String submitted = 'DIAJUKAN';
+  static const String rejected = 'DITOLAK';
   static const String waitingApproval = 'MENUNGGU PERSETUJUAN';
   static const String approved = 'DISETUJUI';
   static const String prepared = 'DISIAPKAN';
@@ -79,6 +80,41 @@ abstract final class TrcTaskSteps {
   ];
 }
 
+class TrcCatalogItem {
+  const TrcCatalogItem({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.category,
+    required this.unit,
+    required this.availableQty,
+  });
+
+  final int id;
+  final String code;
+  final String name;
+  final String category;
+  final String unit;
+  final double availableQty;
+
+  factory TrcCatalogItem.fromJson(Map<String, dynamic> json) {
+    return TrcCatalogItem(
+      id: _asInt(json['id']),
+      code: json['item_code']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      unit: json['unit']?.toString() ?? '',
+      availableQty: json['available_qty'] is num
+          ? (json['available_qty'] as num).toDouble()
+          : double.tryParse(
+                json['available_qty']?.toString() ?? '',
+              ) ??
+              0,
+    );
+  }
+}
+
+
 class TrcNeed {
   TrcNeed({
     required this.id,
@@ -96,6 +132,8 @@ class TrcNeed {
     this.followUp,
     this.location,
     this.neededAt,
+    this.itemId,
+    this.submittedAt,
     List<Map<String, dynamic>>? attachments,
     List<Map<String, dynamic>>? logs,
   })  : attachments = attachments ?? <Map<String, dynamic>>[],
@@ -118,6 +156,8 @@ class TrcNeed {
   final String? neededAt;
   final List<Map<String, dynamic>> attachments;
   final List<Map<String, dynamic>> logs;
+  final int? itemId;
+  final String? submittedAt;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
@@ -137,6 +177,8 @@ class TrcNeed {
         'neededAt': neededAt,
         'attachments': attachments,
         'logs': logs,
+        'itemId': itemId,
+        'submittedAt': submittedAt,
       };
 
   factory TrcNeed.fromJson(Map<String, dynamic> json) => TrcNeed(
@@ -157,12 +199,15 @@ class TrcNeed {
         neededAt: json['neededAt']?.toString(),
         attachments: _mapList(json['attachments']),
         logs: _mapList(json['logs']),
+        itemId: _asNullableInt(json['itemId']),
+        submittedAt: json['submittedAt']?.toString(),
       );
 }
 
 class TrcTask {
   TrcTask({
     required this.no,
+    this.assignmentId,
     required this.assignmentNo,
     required this.type,
     required this.village,
@@ -178,6 +223,7 @@ class TrcTask {
     required this.instruction,
     required this.state,
     List<Map<String, dynamic>>? logs,
+    List<Map<String, dynamic>>? members,
     List<TrcNeed>? needs,
     List<Map<String, dynamic>>? updates,
     this.report,
@@ -185,12 +231,14 @@ class TrcTask {
     required this.impactStatus,
     Map<String, dynamic>? initialCondition,
   })  : logs = logs ?? <Map<String, dynamic>>[],
+        members = members ?? <Map<String, dynamic>>[],
         needs = needs ?? <TrcNeed>[],
         updates = updates ?? <Map<String, dynamic>>[],
         impact = impact ?? <String, dynamic>{},
         initialCondition = initialCondition ?? <String, dynamic>{};
 
   final String no;
+  final String? assignmentId;
   final String assignmentNo;
   final String type;
   final String village;
@@ -206,6 +254,7 @@ class TrcTask {
   final String instruction;
   int state;
   final List<Map<String, dynamic>> logs;
+  final List<Map<String, dynamic>> members;
   final List<TrcNeed> needs;
   final List<Map<String, dynamic>> updates;
   Map<String, dynamic>? report;
@@ -217,6 +266,7 @@ class TrcTask {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'no': no,
+        'assignmentId': assignmentId,
         'assignmentNo': assignmentNo,
         'type': type,
         'village': village,
@@ -232,6 +282,7 @@ class TrcTask {
         'instruction': instruction,
         'state': state,
         'logs': logs,
+        'members': members,
         'needs': needs.map((TrcNeed e) => e.toJson()).toList(),
         'updates': updates,
         'report': report,
@@ -242,6 +293,7 @@ class TrcTask {
 
   factory TrcTask.fromJson(Map<String, dynamic> json) => TrcTask(
         no: json['no']?.toString() ?? '',
+        assignmentId: json['assignmentId']?.toString(),
         assignmentNo: json['assignmentNo']?.toString() ?? '',
         type: json['type']?.toString() ?? 'Kejadian',
         village: json['village']?.toString() ?? '',
@@ -257,6 +309,7 @@ class TrcTask {
         instruction: json['instruction']?.toString() ?? '',
         state: _asInt(json['state'], fallback: -1),
         logs: _mapList(json['logs']),
+        members: _mapList(json['members']),
         needs: _mapList(json['needs']).map(TrcNeed.fromJson).toList(),
         updates: _mapList(json['updates']),
         report: json['report'] is Map ? Map<String, dynamic>.from(json['report'] as Map) : null,
@@ -264,6 +317,273 @@ class TrcTask {
         impactStatus: json['impactStatus']?.toString() ?? 'Sementara',
         initialCondition: _map(json['initialCondition']),
       );
+
+  factory TrcTask.fromApiJson(Map<String, dynamic> json) {
+    final Map<String, dynamic> incident =
+        _map(json['incident_report']);
+
+    final Map<String, dynamic> incidentType =
+        _map(incident['incident']);
+
+    final Map<String, dynamic> event =
+        _map(incident['event']);
+
+    final Map<String, dynamic> village =
+        _map(incident['village']);
+
+    final Map<String, dynamic> district =
+        _map(incident['subdistrict']);
+
+    final List<Map<String, dynamic>> histories =
+        _mapList(json['status_histories']);
+    final List<Map<String, dynamic>> members =
+        _mapList(json['members']).map((Map<String, dynamic> member) {
+      final Map<String, dynamic> user = _map(member['user']);
+
+      return <String, dynamic>{
+        'id': user['id'],
+        'name': user['name']?.toString() ?? 'Nama tidak tersedia',
+        'role': user['role']?.toString() ?? '',
+        'position': user['position']?.toString() ?? '',
+        'phone_number': user['phone_number']?.toString() ?? '',
+      };
+    }).toList();
+    final List<Map<String, dynamic>> situationReports =
+        _mapList(json['situation_reports']);
+
+    final List<Map<String, dynamic>> updates =
+        situationReports.map((Map<String, dynamic> report) {
+      final Map<String, dynamic> creator = _map(report['created_by']);
+      final List<Map<String, dynamic>> attachments =
+          _mapList(report['attachments']);
+
+      return <String, dynamic>{
+        'id': report['id']?.toString() ?? '',
+        'source': 'server',
+        'at': report['reported_at']?.toString() ??
+            report['created_at']?.toString() ??
+            '',
+        'by': creator['name']?.toString() ?? 'Petugas TRC',
+        'summary': report['situation']?.toString() ?? 'Update lapangan',
+        'photos': attachments.length,
+        'attachments': attachments,
+        'situation': report['situation']?.toString() ?? '',
+        'impact_update': report['impact_update']?.toString() ?? '',
+        'handling_update': report['handling_update']?.toString() ?? '',
+        'obstacles': report['obstacles']?.toString() ?? '',
+        'latitude': report['latitude'],
+        'longitude': report['longitude'],
+        'report_data': _map(report['report_data']),
+      };
+    }).toList();
+    final List<Map<String, dynamic>> resourceRequests =
+        _mapList(json['resource_requests']);
+
+    int? parseResourceQuantity(dynamic value) {
+      if (value == null) return null;
+
+      if (value is num) {
+        return value.toInt();
+      }
+
+      return double.tryParse(value.toString())?.toInt();
+    }
+
+    String mapResourceStatus(dynamic value) {
+      final String serverStatus = value?.toString() ?? '';
+
+      switch (serverStatus) {
+        case 'submitted':
+          return TrcNeedStatus.submitted;
+        case 'approved':
+          return TrcNeedStatus.approved;
+        case 'rejected':
+          return TrcNeedStatus.rejected;
+        case 'prepared':
+          return TrcNeedStatus.prepared;
+        case 'distributed':
+          return TrcNeedStatus.distributed;
+        case 'received':
+          return TrcNeedStatus.received;
+        default:
+          return serverStatus;
+      }
+    }
+    final List<TrcNeed> needs =
+        resourceRequests.map((Map<String, dynamic> request) {
+      final List<Map<String, dynamic>> statusLogs =
+          _mapList(request['status_logs']);
+
+      final List<Map<String, dynamic>> mappedLogs =
+          statusLogs.map((Map<String, dynamic> log) {
+        return <String, dynamic>{
+          ...log,
+          'status': mapResourceStatus(log['status']),
+          'at': log['at'] ?? log['changed_at'],
+          'by': log['by'] ?? log['changed_by'],
+        };
+      }).toList();
+        
+      return TrcNeed(
+        id: request['id']?.toString() ?? '',
+        category: request['category']?.toString() ?? 'Lainnya',
+        name: request['item_name']?.toString() ?? '',
+        quantity: parseResourceQuantity(request['quantity']) ?? 0,
+        unit: request['unit']?.toString() ?? 'unit',
+        reason: request['purpose']?.toString() ?? '',
+        priority: request['priority']?.toString() ?? 'Sedang',
+        status: mapResourceStatus(request['status']),
+        approved: parseResourceQuantity(request['approved_quantity']),
+        prepared: parseResourceQuantity(request['prepared_quantity']),
+        received: parseResourceQuantity(request['received_quantity']),
+        note: request['review_note']?.toString() ??
+          request['note']?.toString(),
+        followUp: request['follow_up']?.toString(),
+        location: request['location']?.toString(),
+        neededAt: request['needed_at']?.toString(),
+        attachments: _mapList(request['attachments']),
+        logs: mappedLogs,
+        itemId: _asNullableInt(request['item_id']),
+        submittedAt: request['created_at']?.toString(),
+      );
+    }).toList();
+        final Map<String, dynamic> finalReport =
+        _map(json['final_report']);
+
+    final Map<String, dynamic> finalReportData =
+        _map(finalReport['report_data']);
+
+    final List<Map<String, dynamic>> finalReportAttachments =
+        _mapList(finalReport['attachments']);
+
+    String? mapFinalReportStatus(dynamic value) {
+      switch (value?.toString()) {
+        case 'draft':
+          return TrcReportStatus.draft;
+        case 'submitted':
+          return TrcReportStatus.waiting;
+        case 'revision':
+          return TrcReportStatus.revision;
+        case 'approved':
+        case 'accepted':
+          return TrcReportStatus.accepted;
+        case 'completed':
+          return TrcReportStatus.completed;
+        default:
+          return null;
+      }
+    }
+
+    final Map<String, dynamic>? mappedFinalReport =
+        finalReport.isEmpty
+            ? null
+            : <String, dynamic>{
+                'status': mapFinalReportStatus(finalReport['status']) ??
+                    TrcReportStatus.waiting,
+                'summary': finalReport['summary']?.toString() ?? '',
+                'handover': finalReport['handover'] == true ||
+                    finalReport['handover'] == 1 ||
+                    finalReport['handover']?.toString() == '1',
+                'fields': _map(finalReportData['fields']),
+                'checklist': finalReport['checklist'] is List
+                    ? (finalReport['checklist'] as List)
+                        .map((dynamic item) => item.toString())
+                        .toList()
+                    : <String>[],
+                'photos': finalReportAttachments,
+                'note': finalReport['review_note']?.toString() ?? '',
+                'revision': finalReport['revision'] is num
+                    ? (finalReport['revision'] as num).toInt()
+                    : int.tryParse(
+                          finalReport['revision']?.toString() ?? '0',
+                        ) ??
+                        0,
+                'at': finalReport['submitted_at']?.toString() ??
+                    finalReport['created_at']?.toString() ??
+                    '',
+                'final_condition':
+                    finalReport['final_condition']?.toString() ?? '',
+                'handling_result':
+                    finalReport['handling_result']?.toString() ?? '',
+                'remaining_impact':
+                    finalReport['remaining_impact']?.toString() ?? '',
+                'recommendation':
+                    finalReport['recommendation']?.toString() ?? '',
+                'handover_note':
+                    finalReport['handover_note']?.toString() ?? '',
+              };
+    final String status = json['status']?.toString() ?? 'new';
+
+    final Map<String, int> statusSteps = {
+      'accepted': 0,
+      'departed': 1,
+      'arrived': 2,
+      'handling': 3,
+      'completed': 6,
+    };
+
+    final int state = statusSteps[status] ?? -1;
+
+    final String priority = switch (json['priority']?.toString()) {
+      'low' => 'Rendah',
+      'medium' => 'Sedang',
+      'high' => 'Tinggi',
+      'urgent' => 'Darurat',
+      _ => 'Sedang',
+    };
+
+    final List<String> addressParts = [
+      incident['hamlet']?.toString() ?? '',
+      incident['street']?.toString() ?? '',
+      if (incident['rt'] != null) 'RT ${incident['rt']}',
+      if (incident['rw'] != null) 'RW ${incident['rw']}',
+      village['name']?.toString() ?? '',
+      district['name']?.toString() ?? '',
+    ].where((String value) => value.trim().isNotEmpty).toList();
+
+    return TrcTask(
+      no: 'LP-${incident['id'] ?? json['incident_report_id']}',
+      assignmentId: json['id']?.toString(),
+      assignmentNo: json['assignment_number']?.toString() ?? '',
+      type: incidentType['name']?.toString() ??
+          event['name']?.toString() ??
+          'Kejadian',
+      village: village['name']?.toString() ?? '',
+      district: district['name']?.toString() ?? '',
+      address: addressParts.join(', '),
+      latitude: _asNullableDouble(incident['latitude']),
+      longitude: _asNullableDouble(incident['longitude']),
+      receivedAt: incident['created_at']?.toString() ??
+          json['assigned_at']?.toString() ??
+          DateTime.now().toIso8601String(),
+      assignedAt: json['assigned_at']?.toString() ??
+          DateTime.now().toIso8601String(),
+      assigner: _map(json['assigned_by'])['name']?.toString() ??
+          'Admin Pusdalops',
+      priority: priority,
+      instruction: json['instructions']?.toString() ?? '',
+      state: state,
+      members: members,
+      needs: needs,
+      updates: updates,
+      report: mappedFinalReport,
+      logs: histories.map((Map<String, dynamic> history) {
+        final String historyStatus =
+            history['new_status']?.toString() ?? '';
+
+        return <String, dynamic>{
+          'status': historyStatus,
+          'step': statusSteps[historyStatus] ?? -1,
+          'at': history['created_at']?.toString() ?? '',
+          'by': _map(history['changed_by'])['name']?.toString() ??
+              'Petugas TRC',
+          'note': history['note']?.toString() ?? '',
+        };
+      }).toList(),
+      impactStatus: 'Belum diperbarui',
+    );
+  }
+
 }
 
 class TrcHistory {
@@ -304,6 +624,7 @@ class TrcHistory {
         duration: json['duration']?.toString() ?? '',
         status: json['status']?.toString() ?? '',
       );
+      
 }
 
 class TrcNotification {

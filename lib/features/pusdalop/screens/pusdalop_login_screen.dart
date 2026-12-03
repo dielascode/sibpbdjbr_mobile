@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../controllers/pusdalop_auth_controller.dart';
 import '../../../core/widgets/app_text_field.dart';
 
@@ -113,13 +114,7 @@ class _PusdalopLoginScreenState
           ),
         ],
       ),
-      child: const Center(
-        child: Icon(
-          Icons.cell_tower_rounded,
-          color: Colors.white,
-          size: 29,
-        ),
-      ),
+      child: const Center(child: AppLogo(size: 56)),
     );
   }
 

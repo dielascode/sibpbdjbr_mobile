@@ -18,7 +18,9 @@ Future<void> trcCallPusdalops() async {
 Future<void> trcOpenMaps(String url) async {
   final Uri uri = Uri.parse(url);
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-    Get.find<TrcStore>().showMessage('Google Maps tidak dapat dibuka pada perangkat ini.');
+    Get.find<TrcStore>().showMessage(
+      'Google Maps tidak dapat dibuka pada perangkat ini.',
+    );
   }
 }
 

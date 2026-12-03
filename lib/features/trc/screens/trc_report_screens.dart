@@ -71,25 +71,79 @@ class _TrcUpdateScreenState extends State<TrcUpdateScreen> {
     store.showMessage('Draft disimpan di perangkat.');
   }
 
-  void _submit() {
+  
+  Future<void> _submit() async {
     final String summary = fields['situasi']!.text.trim();
+
     if (summary.isEmpty) {
       store.showMessage('Isi situasi lapangan terlebih dahulu.');
       return;
     }
-    final String outboxId = store.send('Update lapangan ${task.no}', task.no);
-    store.addUpdate(task.no, <String, dynamic>{
-      'id': outboxId,
-      'at': DateTime.now().toIso8601String(),
-      'by': trcOperatorName,
-      'summary': summary,
-      'outbox': outboxId,
-      'photos': photos.length,
-      'attachments': photos,
-      'details': <String, dynamic>{for (final MapEntry<String, TextEditingController> e in fields.entries) e.key: e.value.text, 'actions': actions, 'needs': needs},
-    });
+
+    final List<String> impactDetails = <String>[
+      if (fields['korban']!.text.trim().isNotEmpty)
+        'Korban: ${fields['korban']!.text.trim()}',
+      if (fields['pengungsi']!.text.trim().isNotEmpty)
+        'Pengungsi: ${fields['pengungsi']!.text.trim()}',
+      if (fields['terdampak']!.text.trim().isNotEmpty)
+        'Masyarakat terdampak: ${fields['terdampak']!.text.trim()}',
+      if (fields['kerusakan']!.text.trim().isNotEmpty)
+        'Kerusakan: ${fields['kerusakan']!.text.trim()}',
+      if (fields['fasum']!.text.trim().isNotEmpty)
+        'Fasilitas terdampak: ${fields['fasum']!.text.trim()}',
+    ];
+
+    final List<String> handlingDetails = <String>[
+      if (actions.isNotEmpty)
+        'Jenis tindakan: ${actions.join(', ')}',
+      if (fields['tindakanDetail']!.text.trim().isNotEmpty)
+        'Rincian tindakan: ${fields['tindakanDetail']!.text.trim()}',
+    ];
+
+    final List<String> obstacleDetails = <String>[
+      if (fields['akses']!.text.trim().isNotEmpty)
+        'Kondisi akses: ${fields['akses']!.text.trim()}',
+      if (needs.isNotEmpty)
+        'Kebutuhan/kendala: ${needs.join(', ')}',
+    ];
+
+    final Map<String, dynamic> reportData = <String, dynamic>{
+      'perkembangan': fields['perkembangan']!.text.trim(),
+      'lingkungan': fields['lingkungan']!.text.trim(),
+      'cuaca': fields['cuaca']!.text.trim(),
+      'akses': fields['akses']!.text.trim(),
+      'tindakanDetail': fields['tindakanDetail']!.text.trim(),
+      'korban': fields['korban']!.text.trim(),
+      'pengungsi': fields['pengungsi']!.text.trim(),
+      'terdampak': fields['terdampak']!.text.trim(),
+      'kerusakan': fields['kerusakan']!.text.trim(),
+      'fasum': fields['fasum']!.text.trim(),
+      'butuhDetail': fields['butuhDetail']!.text.trim(),
+      'catatan': fields['catatan']!.text.trim(),
+      'actions': actions,
+      'needs': needs,
+    };
+
+    final bool submitted = await store.submitSituationReport(
+      taskNo: task.no,
+      situation: summary,
+      impactUpdate: impactDetails.join('\n'),
+      handlingUpdate: handlingDetails.join('\n'),
+      obstacles: <String>[
+        ...obstacleDetails,
+        if (fields['catatan']!.text.trim().isNotEmpty)
+          'Catatan Pusdalops: ${fields['catatan']!.text.trim()}',
+        if (fields['butuhDetail']!.text.trim().isNotEmpty)
+          'Rincian kebutuhan: ${fields['butuhDetail']!.text.trim()}',
+      ].join('\n'),
+      reportData: reportData,
+      photos: photos,
+    );
+
+    if (!submitted || !mounted) return;
+
     store.removeDraft('upd-${task.no}');
-    store.showMessage(store.online.value ? 'Update masuk antrean pengiriman prototipe.' : 'Offline: update disimpan, menunggu sinkronisasi.');
+
     Get.back<void>();
   }
 
@@ -104,7 +158,13 @@ class _TrcUpdateScreenState extends State<TrcUpdateScreen> {
           Expanded(flex: 2, child: TrcButton(label: 'Kirim ke Pusdalops', icon: Icons.send_rounded, variant: TrcButtonVariant.orange, onPressed: _submit)),
         ]),
         children: <Widget>[
-          Obx(() => TrcNotice(tone: store.online.value ? 'green' : 'amber', child: Text(store.online.value ? 'Online: update masuk antrean pengiriman prototipe. Status sinkronisasi yang terlihat merupakan simulasi lokal sampai API BPBD dihubungkan.' : 'Offline: update masuk antrean lokal dan tidak dianggap diterima server sampai tersinkronisasi.'))),
+          const TrcNotice(
+            tone: 'navy',
+            child: Text(
+              'Update lapangan dikirim langsung ke server BPBD. '
+              'Pastikan koneksi internet tersedia saat mengirim laporan.'
+            ),
+          ),
           TrcFormSection(number: 1, title: 'Informasi umum', children: <Widget>[
             TrcKeyValue(label: 'Nomor laporan', value: task.no),
             TrcKeyValue(label: 'Nomor penugasan', value: task.assignmentNo),
@@ -155,33 +215,90 @@ class TrcRequestScreen extends StatefulWidget {
 class _TrcRequestScreenState extends State<TrcRequestScreen> {
   late final TrcStore store;
   late final TrcTask task;
-  final List<String> categories = <String>['Logistik', 'Peralatan', 'Kendaraan', 'Personel', 'Komunikasi', 'Lainnya'];
-  final List<String> units = <String>['unit', 'buah', 'set', 'paket', 'orang', 'liter', 'lembar'];
-  final TextEditingController name = TextEditingController();
+
+  final List<String> categories = <String>[
+    'Logistik',
+    'Peralatan',
+  ];
+
   final TextEditingController quantity = TextEditingController();
   final TextEditingController reason = TextEditingController();
   final TextEditingController location = TextEditingController();
   final TextEditingController when = TextEditingController();
   final TextEditingController note = TextEditingController();
+
   String category = 'Peralatan';
-  String unit = 'unit';
   String priority = 'Tinggi';
+
+  List<Map<String, dynamic>> availableItems = <Map<String, dynamic>>[];
+  int? selectedItemId;
+  bool loadingItems = false;
+
   List<Map<String, dynamic>> photos = <Map<String, dynamic>>[];
   TrcNeed? created;
 
-  @override
-  void initState() {
-    super.initState();
-    store = Get.find<TrcStore>();
-    task = store.task(_currentTaskNo());
-    location.text = '${task.village}, ${task.district}';
-  }
 
   @override
-  void dispose() {
-    name.dispose(); quantity.dispose(); reason.dispose(); location.dispose(); when.dispose(); note.dispose();
-    super.dispose();
+void initState() {
+  super.initState();
+
+  store = Get.find<TrcStore>();
+  task = store.task(_currentTaskNo());
+
+  location.text = '${task.village}, ${task.district}';
+
+  _loadAvailableItems();
+}
+
+Future<void> _loadAvailableItems() async {
+  if (!mounted) return;
+
+  setState(() {
+    loadingItems = true;
+  });
+
+  final List<Map<String, dynamic>> result =
+      await store.loadAvailableTrcItems();
+
+  if (!mounted) return;
+
+  setState(() {
+    availableItems = result;
+    loadingItems = false;
+
+    // Pertahankan pilihan jika barang masih tersedia.
+    if (selectedItemId != null &&
+        !availableItems.any(
+          (item) =>
+              int.tryParse(item['id'].toString()) ==
+              selectedItemId,
+        )) {
+      selectedItemId = null;
+    }
+  });
+}
+
+Map<String, dynamic>? get selectedItem {
+  if (selectedItemId == null) return null;
+
+  for (final Map<String, dynamic> item in availableItems) {
+    if (int.tryParse(item['id'].toString()) == selectedItemId) {
+      return item;
+    }
   }
+
+  return null;
+}
+ @override
+void dispose() {
+  quantity.dispose();
+  reason.dispose();
+  location.dispose();
+  when.dispose();
+  note.dispose();
+
+  super.dispose();
+}
 
   Future<void> _pickNeededAt() async {
     final DateTime now = DateTime.now();
@@ -211,27 +328,78 @@ class _TrcRequestScreenState extends State<TrcRequestScreen> {
     when.text = '$day/$month/${selected.year} $hour:$minute WIB';
   }
 
-  void submit() {
-    final int? amount = int.tryParse(quantity.text.trim());
-    if (name.text.trim().isEmpty || amount == null || amount <= 0 || reason.text.trim().isEmpty) {
-      store.showMessage('Nama, jumlah, dan alasan kebutuhan wajib diisi dengan benar.');
-      return;
-    }
-    final String now = DateTime.now().toIso8601String();
-    final TrcNeed need = TrcNeed(
-      id: 'n-${DateTime.now().microsecondsSinceEpoch}', category: category, name: name.text.trim(), quantity: amount, unit: unit,
-      reason: reason.text.trim(), priority: priority, status: TrcNeedStatus.submitted,
-      followUp: 'Menunggu proses tindak lanjut. Belum ada alokasi barang.',
-      note: note.text.trim().isEmpty ? null : note.text.trim(),
-      location: location.text.trim().isEmpty ? null : location.text.trim(),
-      neededAt: when.text.trim().isEmpty ? null : when.text.trim(),
-      attachments: photos,
-      logs: <Map<String, dynamic>>[<String, dynamic>{'status': TrcNeedStatus.submitted, 'at': now, 'note': 'Diajukan oleh $trcOperatorName'}],
-    );
-    store.addNeed(task.no, need);
-    store.send('Pengajuan kebutuhan: ${need.name}', task.no);
-    setState(() => created = need);
+ 
+  
+  Future<void> submit() async {
+  final int? amount = int.tryParse(quantity.text.trim());
+  final Map<String, dynamic>? item = selectedItem;
+
+  if (item == null) {
+    store.showMessage('Pilih barang dari katalog terlebih dahulu.');
+    return;
   }
+
+  if (amount == null || amount <= 0) {
+    store.showMessage('Jumlah kebutuhan harus lebih dari 0.');
+    return;
+  }
+
+  final int availableQty =
+      num.tryParse(item['available_qty'].toString())?.toInt() ?? 0;
+
+  if (amount > availableQty) {
+    store.showMessage(
+      'Jumlah melebihi stok tersedia ($availableQty).',
+    );
+    return;
+  }
+
+  if (reason.text.trim().isEmpty) {
+    store.showMessage('Alasan kebutuhan wajib diisi.');
+    return;
+  }
+
+  final bool submitted = await store.submitResourceRequest(
+    taskNo: task.no,
+    category: category,
+    itemId: selectedItemId!,
+    itemName: item['name'].toString(),
+    quantity: amount.toString(),
+    unit: item['unit']?.toString() ?? '-',
+    priority: priority,
+    purpose: reason.text.trim(),
+    location: location.text.trim(),
+    neededAt: when.text.trim().isEmpty ? null : when.text.trim(),
+    note: note.text.trim(),
+    photos: photos,
+  );
+
+  if (!submitted || !mounted) return;
+
+  final TrcTask refreshedTask = store.task(task.no);
+
+  TrcNeed? submittedNeed;
+
+  for (final TrcNeed need in refreshedTask.needs.reversed) {
+    if (need.name == item['name'].toString() &&
+        need.quantity == amount) {
+      submittedNeed = need;
+      break;
+    }
+  }
+
+  if (submittedNeed == null) {
+    store.showMessage(
+      'Pengajuan terkirim, tetapi data belum ditemukan pada daftar kebutuhan.',
+    );
+    return;
+  }
+
+  setState(() {
+    created = submittedNeed;
+  });
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -260,19 +428,172 @@ class _TrcRequestScreenState extends State<TrcRequestScreen> {
 
     return TrcPage(title: 'Ajukan Kebutuhan', subtitle: '${task.no} • ${task.type}', onBack: () => Get.back<void>(), footer: TrcButton(label: 'Kirim Pengajuan', icon: Icons.send_rounded, variant: TrcButtonVariant.orange, onPressed: submit), children: <Widget>[
       const TrcNotice(tone: 'navy', child: Text('Pengajuan diproses bagian Logistik. Tim Lapangan tidak dapat menyetujui atau mengubah stok. Pengajuan ini belum berarti barang sudah dialokasikan.')),
-      TrcFormSection(number: 1, title: 'Informasi kebutuhan', children: <Widget>[
-        TrcChoiceChips(label: 'Jenis kebutuhan', options: categories, selected: <String>[category], onChanged: (List<String> v) => setState(() => category = v.first)),
-        TrcFormField(label: 'Nama barang / peralatan *', controller: name, hint: 'mis. Tenda pengungsian'),
-        Row(children: <Widget>[
-          Expanded(child: TrcFormField(label: 'Jumlah *', controller: quantity, keyboardType: TextInputType.number)),
-          const SizedBox(width: 9), Expanded(child: TrcSelectField(label: 'Satuan', value: unit, options: units, onChanged: (String v) => setState(() => unit = v))),
-        ]),
-        TrcSelectField(label: 'Prioritas kebutuhan', value: priority, options: const <String>['Tinggi', 'Sedang', 'Rendah'], onChanged: (String v) => setState(() => priority = v)),
-        TrcFormField(label: 'Alasan kebutuhan *', controller: reason, maxLines: 3),
-        TrcFormField(label: 'Lokasi penggunaan', controller: location),
-        TrcFormField(label: 'Waktu kebutuhan', controller: when, hint: 'Pilih tanggal dan waktu kebutuhan', readOnly: true, onTap: _pickNeededAt, suffixIcon: const Icon(Icons.calendar_month_outlined, color: TrcPalette.muted)),
-        TrcFormField(label: 'Catatan tambahan', controller: note, maxLines: 2),
-      ]),
+      TrcFormSection(
+  number: 1,
+  title: 'Informasi kebutuhan',
+  children: <Widget>[
+    TrcChoiceChips(
+      label: 'Jenis kebutuhan',
+      options: categories,
+      selected: <String>[category],
+      onChanged: (List<String> value) {
+        if (value.isNotEmpty) {
+          setState(() {
+            category = value.first;
+          });
+        }
+      },
+    ),
+
+    const SizedBox(height: 12),
+
+    Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Text(
+          'Pilih barang dari katalog *',
+          style: trcText(
+            size: 11.5,
+            weight: FontWeight.w700,
+            color: TrcPalette.navy,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Muat ulang katalog',
+          onPressed: loadingItems ? null : _loadAvailableItems,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+
+    if (loadingItems)
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      )
+    else if (availableItems.isEmpty)
+      TrcNotice(
+        tone: 'amber',
+        child: const Text(
+          'Belum ada barang dengan stok tersedia. '
+          'Periksa kembali data stok di bagian Logistik.',
+        ),
+      )
+    else
+      DropdownButtonFormField<int>(
+        initialValue: selectedItemId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          hintText: 'Pilih barang',
+          border: OutlineInputBorder(),
+        ),
+        items: availableItems.map((Map<String, dynamic> item) {
+          final int? id = int.tryParse(item['id'].toString());
+          final String itemName = item['name']?.toString() ?? '-';
+          final String itemUnit = item['unit']?.toString() ?? '-';
+          final String stock =
+              item['available_qty']?.toString() ?? '0';
+
+          return DropdownMenuItem<int>(
+            value: id,
+            child: Text(
+              '$itemName • Stok $stock $itemUnit',
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
+        }).where(
+          (DropdownMenuItem<int> item) => item.value != null,
+        ).toList(),
+        onChanged: (int? value) {
+          setState(() {
+            selectedItemId = value;
+          });
+        },
+      ),
+
+    if (selectedItem != null) ...<Widget>[
+      const SizedBox(height: 8),
+      TrcCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              selectedItem!['name']?.toString() ?? '-',
+              style: trcText(
+                size: 12,
+                weight: FontWeight.w900,
+                color: TrcPalette.navy,
+              ),
+            ),
+            const SizedBox(height: 5),
+            TrcKeyValue(
+              label: 'Satuan',
+              value: selectedItem!['unit']?.toString() ?? '-',
+            ),
+            TrcKeyValue(
+              label: 'Stok tersedia',
+              value:
+                  '${selectedItem!['available_qty'] ?? 0} ${selectedItem!['unit'] ?? ''}',
+            ),
+            if (selectedItem!['category'] != null)
+              TrcKeyValue(
+                label: 'Kategori master barang',
+                value: selectedItem!['category'].toString(),
+              ),
+          ],
+        ),
+      ),
+    ],
+
+    TrcFormField(
+      label: 'Jumlah *',
+      controller: quantity,
+      keyboardType: TextInputType.number,
+    ),
+
+    TrcSelectField(
+      label: 'Prioritas kebutuhan',
+      value: priority,
+      options: const <String>['Tinggi', 'Sedang', 'Rendah'],
+      onChanged: (String value) {
+        setState(() {
+          priority = value;
+        });
+      },
+    ),
+
+    TrcFormField(
+      label: 'Alasan kebutuhan *',
+      controller: reason,
+      maxLines: 3,
+    ),
+
+    TrcFormField(
+      label: 'Lokasi penggunaan',
+      controller: location,
+    ),
+
+    TrcFormField(
+      label: 'Waktu kebutuhan',
+      controller: when,
+      hint: 'Pilih tanggal dan waktu kebutuhan',
+      readOnly: true,
+      onTap: _pickNeededAt,
+      suffixIcon: const Icon(
+        Icons.calendar_month_outlined,
+        color: TrcPalette.muted,
+      ),
+    ),
+
+    TrcFormField(
+      label: 'Catatan tambahan',
+      controller: note,
+      maxLines: 2,
+    ),
+  ],
+),
       TrcFormSection(number: 2, title: 'Dokumentasi (opsional)', children: <Widget>[
         TrcPhotoPicker(photos: photos, gpsText: store.currentPosition.value == null ? null : '${store.currentPosition.value!.latitude.toStringAsFixed(5)}, ${store.currentPosition.value!.longitude.toStringAsFixed(5)}', onChanged: (List<Map<String, dynamic>> value) => setState(() => photos = value)),
       ]),
@@ -328,35 +649,99 @@ class _TrcFinalReportScreenState extends State<TrcFinalReportScreen> {
     store.showMessage('Draft laporan disimpan.');
   }
 
-  Future<void> _submit() async {
-    if (fields['ringkas']!.text.trim().isEmpty) { store.showMessage('Ringkasan kegiatan wajib diisi.'); return; }
-    if (_handover && fields['lanjut']!.text.trim().isEmpty) { store.showMessage('Penanganan belum selesai: isi tindak lanjut / serah terima.'); return; }
-    if (_missingChecklist) { store.showMessage('Selesaikan checklist atau pilih Tidak Relevan.'); return; }
-    final Map<String, dynamic>? previous = task.report;
-    store.setReport(task.no, <String, dynamic>{
-      ...?previous,
-      'status': TrcReportStatus.waiting,
-      'handover': _handover,
-      'summary': fields['ringkas']!.text.trim(),
-      'fields': <String, dynamic>{for (final MapEntry<String, TextEditingController> e in fields.entries) e.key: e.value.text},
+  
+Future<void> _submit() async {
+  if (fields['ringkas']!.text.trim().isEmpty) {
+    store.showMessage('Ringkasan kegiatan wajib diisi.');
+    return;
+  }
+
+  if (_handover && fields['lanjut']!.text.trim().isEmpty) {
+    store.showMessage(
+      'Penanganan belum selesai: isi tindak lanjut / serah terima.',
+    );
+    return;
+  }
+
+  if (_missingChecklist) {
+    store.showMessage(
+      'Selesaikan checklist atau pilih Tidak Relevan.',
+    );
+    return;
+  }
+
+  final Map<String, dynamic> reportFields =
+      <String, dynamic>{
+    for (final MapEntry<String, TextEditingController> entry
+        in fields.entries)
+      entry.key: entry.value.text.trim(),
+  };
+
+  final String handlingResult = <String>[
+    if (fields['kaji']!.text.trim().isNotEmpty)
+      'Hasil kaji cepat: ${fields['kaji']!.text.trim()}',
+    if (fields['tindakan']!.text.trim().isNotEmpty)
+      'Tindakan: ${fields['tindakan']!.text.trim()}',
+    if (fields['warga']!.text.trim().isNotEmpty)
+      'Jumlah warga ditangani: ${fields['warga']!.text.trim()}',
+    if (fields['evak']!.text.trim().isNotEmpty)
+      'Hasil evakuasi: ${fields['evak']!.text.trim()}',
+  ].join('\n');
+
+  final String remainingImpact = <String>[
+    if (fields['warga']!.text.trim().isNotEmpty)
+      'Warga ditangani: ${fields['warga']!.text.trim()}',
+    if (fields['evak']!.text.trim().isNotEmpty)
+      'Hasil evakuasi: ${fields['evak']!.text.trim()}',
+  ].join('\n');
+
+  final String recommendation = <String>[
+    if (fields['kendala']!.text.trim().isNotEmpty)
+      'Kendala: ${fields['kendala']!.text.trim()}',
+    if (fields['lanjut']!.text.trim().isNotEmpty)
+      'Tindak lanjut: ${fields['lanjut']!.text.trim()}',
+  ].join('\n');
+
+  final String handoverNote = <String>[
+    if (fields['penerima']!.text.trim().isNotEmpty)
+      'Pihak penerima: ${fields['penerima']!.text.trim()}',
+    if (fields['serah']!.text.trim().isNotEmpty)
+      'Catatan serah terima: ${fields['serah']!.text.trim()}',
+    if (_handover && fields['lanjut']!.text.trim().isNotEmpty)
+      'Tindak lanjut: ${fields['lanjut']!.text.trim()}',
+  ].join('\n');
+
+  final bool submitted = await store.submitFinalReport(
+    taskNo: task.no,
+    summary: fields['ringkas']!.text.trim(),
+    finalCondition: fields['akhir']!.text.trim(),
+    handlingResult: handlingResult,
+    remainingImpact: remainingImpact,
+    recommendation: recommendation,
+    handoverNote: handoverNote,
+    handover: _handover,
+    checklist: checklist,
+    reportData: <String, dynamic>{
+      'fields': reportFields,
       'checklist': checklist,
-      'photos': photos,
-      'revision': (previous?['revision'] as int? ?? 0) + ((previous?['status'] == TrcReportStatus.revision) ? 1 : 0),
-      'at': DateTime.now().toIso8601String(),
-    });
+    },
+    photos: photos,
+  );
+
+  if (!submitted || !mounted) return;
+
+  final TrcTask refreshedTask = store.task(task.no);
+  task.report = refreshedTask.report;
+
+  store.removeDraft(draftKey);
+
+  setState(() {});
+
     store.removeDraft(draftKey);
-    if (task.state < 4) await store.advance(task.no, 4);
-    if (task.state < 5) await store.advance(task.no, 5);
-    store.showMessage('Laporan akhir dikirim. Menunggu verifikasi.');
+
     setState(() {});
   }
 
-  void _simulate(String status) {
-    store.simulateReportStatus(task.no, status);
-    store.showMessage('Simulasi status laporan: $status.');
-    setState(() {});
-    if (status == TrcReportStatus.completed) Get.back<void>();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -379,11 +764,7 @@ class _TrcFinalReportScreenState extends State<TrcFinalReportScreen> {
           TrcNotice(tone: status == TrcReportStatus.accepted ? 'green' : 'navy', child: Text('Status laporan: $status. ${report['handover'] == true ? 'Tugas belum dinyatakan selesai; menunggu tindak lanjut/serah terima.' : 'Penyelesaian tugas ditentukan setelah verifikasi sesuai mekanisme BPBD.'}')),
           _assignmentInfo(store, task),
           TrcFormSection(number: 2, title: 'Ringkasan terkirim', children: <Widget>[Text(report['summary']?.toString() ?? '-', style: trcText(size: 12.5, color: TrcPalette.navy, height: 1.5))]),
-          TrcNotice(tone: 'amber', child: const Text('SIMULASI PROTOTIPE — kontrol berikut hanya untuk menguji respons pihak verifikator. Bukan fitur persetujuan milik Tim Lapangan dan belum terhubung ke sistem BPBD.')),
-          TrcButton(label: TrcReportStatus.revision, variant: TrcButtonVariant.ghost, onPressed: () => _simulate(TrcReportStatus.revision)),
-          const SizedBox(height: 8),
-          TrcButton(label: TrcReportStatus.accepted, variant: TrcButtonVariant.ghost, onPressed: () => _simulate(TrcReportStatus.accepted)),
-          if (report['handover'] != true) ...<Widget>[const SizedBox(height: 8), TrcButton(label: TrcReportStatus.completed, variant: TrcButtonVariant.orange, onPressed: () => _simulate(TrcReportStatus.completed))],
+          
         ] else ...<Widget>[
           _assignmentInfo(store, task),
           TrcFormSection(number: 2, title: 'Hasil penanganan', children: <Widget>[
