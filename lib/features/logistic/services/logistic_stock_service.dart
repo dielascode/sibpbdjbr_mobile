@@ -31,6 +31,18 @@ class LogisticStockService {
   Future<Map<String, dynamic>> getDetail(int id) async {
     final response = await api.get('/logistik/stok/$id');
 
-    return Map<String, dynamic>.from(response.data);
+    final body = Map<String, dynamic>.from(response.data);
+
+    if (body['success'] != true) {
+      throw Exception(body['message'] ?? 'Gagal mengambil detail stok');
+    }
+
+    final data = body['data'];
+
+    if (data is! Map) {
+      throw Exception('Format data detail stok tidak valid');
+    }
+
+    return Map<String, dynamic>.from(data);
   }
 }
