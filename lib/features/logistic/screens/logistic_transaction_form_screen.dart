@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
+
 import '../controllers/logistic_incoming_controller.dart';
 import '../controllers/logistic_outgoing_controller.dart';
 import '../controllers/logistic_stock_controller.dart';
@@ -8,6 +9,8 @@ import '../models/logistic_models.dart';
 import '../services/logistic_master_data_service.dart';
 import '../widgets/logistic_widgets.dart';
 import 'logistic_transactions_screen.dart';
+import '../controllers/logistic_item_controller.dart';
+import '../models/logistic_item_model.dart';
 
 class LogisticTransactionFormScreen extends StatefulWidget {
   final String type;
@@ -30,6 +33,7 @@ class _LogisticTransactionFormScreenState
   late final LogisticIncomingController _incomingController;
   late final LogisticOutgoingController _outgoingController;
   late final LogisticMasterDataService _masterService;
+  late final LogisticItemController _itemController;
 
   late DateTime _date;
   final _dateController = TextEditingController();
@@ -60,6 +64,9 @@ class _LogisticTransactionFormScreenState
     _stockController = Get.isRegistered<LogisticStockController>()
         ? Get.find<LogisticStockController>()
         : Get.put(LogisticStockController());
+    _itemController = Get.isRegistered<LogisticItemController>()
+        ? Get.find<LogisticItemController>()
+        : Get.put(LogisticItemController());
     _incomingController = Get.isRegistered<LogisticIncomingController>()
         ? Get.find<LogisticIncomingController>()
         : Get.put(LogisticIncomingController());
@@ -72,9 +79,6 @@ class _LogisticTransactionFormScreenState
       _TransactionLineState(itemId: int.tryParse(widget.initialItemId ?? '')),
     );
 
-    if (_stockController.stocks.isEmpty) {
-      _stockController.refreshData();
-    }
     _loadMasterData();
   }
 
@@ -91,14 +95,23 @@ class _LogisticTransactionFormScreenState
 
   Future<void> _loadMasterData() async {
     setState(() => _isLoadingMaster = true);
+
     try {
+      await _itemController.fetchItems();
+
+      if (_itemController.errorMessage.value.isNotEmpty) {
+        throw Exception(_itemController.errorMessage.value);
+      }
+
       if (_isIncoming) {
         final results = await Future.wait([
           _masterService.getSources(),
           _masterService.getStorages(),
           _masterService.getUnits(),
         ]);
+
         if (!mounted) return;
+
         setState(() {
           _sources = results[0];
           _storages = results[1];
@@ -109,37 +122,43 @@ class _LogisticTransactionFormScreenState
           _masterService.getIncidentReports(),
           _masterService.getUnits(),
         ]);
+
         if (!mounted) return;
+
         setState(() {
           _incidentReports = results[0];
           _units = results[1];
         });
       }
+
       _applyDefaultUnits();
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _error =
             'Gagal memuat pilihan form: ${e.toString().replaceFirst('Exception: ', '')}';
       });
     } finally {
-      if (mounted) setState(() => _isLoadingMaster = false);
+      if (mounted) {
+        setState(() => _isLoadingMaster = false);
+      }
     }
   }
 
   void _applyDefaultUnits() {
-    final stocks = _stockController.stocks;
     for (final line in _lines) {
-      if (line.itemId == null || line.unitId != null) continue;
-      final stock = stocks.firstWhereOrNull((x) => x.id == line.itemId);
-      if (stock == null) continue;
-      final unit = _units.firstWhereOrNull(
-        (x) =>
-            (x['name'] ?? '').toString().toLowerCase() ==
-            stock.unitName.toLowerCase(),
-      );
-      if (unit != null) line.unitId = _readInt(unit['id']);
+      if (line.itemId == null || line.unitId != null) {
+        continue;
+      }
+
+      final item = _itemController.findById(line.itemId);
+
+      if (item != null) {
+        line.unitId = item.unitId;
+      }
     }
+
     if (mounted) setState(() {});
   }
 
@@ -204,22 +223,19 @@ class _LogisticTransactionFormScreenState
     setState(() {
       line.itemId = itemId;
       line.unitId = null;
+
       line.batchNumberController.clear();
       line.expiredDate = null;
       line.expiredDateController.clear();
+
       if (itemId != null) {
-        final stock = _stockController.stocks.firstWhereOrNull(
-          (x) => x.id == itemId,
-        );
-        if (stock != null) {
-          final unit = _units.firstWhereOrNull(
-            (x) =>
-                (x['name'] ?? '').toString().toLowerCase() ==
-                stock.unitName.toLowerCase(),
-          );
-          if (unit != null) line.unitId = _readInt(unit['id']);
+        final item = _itemController.findById(itemId);
+
+        if (item != null) {
+          line.unitId = item.unitId;
         }
       }
+
       _error = null;
     });
   }
@@ -247,9 +263,7 @@ class _LogisticTransactionFormScreenState
       final line = _lines[i];
       if (line.itemId == null)
         return _showError('Pilih barang pada item ${i + 1}.');
-      final item = _stockController.stocks.firstWhereOrNull(
-        (x) => x.id == line.itemId,
-      );
+      final item = _itemController.findById(line.itemId);
       if (item == null)
         return _showError('Barang pada item ${i + 1} tidak ditemukan.');
       final qty = int.tryParse(line.qtyController.text.trim());
@@ -388,9 +402,7 @@ class _LogisticTransactionFormScreenState
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final activeItems = _stockController.stocks
-          .where((x) => x.isActive)
-          .toList();
+      final activeItems = _itemController.items.toList();
       return Scaffold(
         backgroundColor: logisticBg,
         appBar: LogisticAppBar(
@@ -434,11 +446,17 @@ class _LogisticTransactionFormScreenState
                 ),
                 const SizedBox(height: 13),
                 _masterDropdown(
-                  label: 'Gudang tujuan',
-                  hint: 'Pilih gudang tujuan',
+                  label: 'Lokasi penyimpanan',
+                  hint: 'Pilih gudang dan rak',
                   rows: _storages,
                   value: _storageId,
-                  onChanged: (v) => setState(() => _storageId = v),
+                  itemBuilder: _storageOption,
+                  onChanged: (v) {
+                    setState(() {
+                      _storageId = v;
+                      _error = null;
+                    });
+                  },
                 ),
               ] else ...[
                 _masterDropdown(
@@ -467,27 +485,27 @@ class _LogisticTransactionFormScreenState
               LogisticSectionTitle(
                 '2 · Daftar item ${_isIncoming ? 'diterima' : 'dikeluarkan'} (${_lines.length})',
               ),
-              if (_stockController.isLoading.value && activeItems.isEmpty)
+              if (_itemController.isLoading.value && activeItems.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(16),
                   child: Center(
                     child: CircularProgressIndicator(color: logisticNavy),
                   ),
                 )
-              else if (_stockController.errorMessage.value.isNotEmpty &&
+              else if (_itemController.errorMessage.value.isNotEmpty &&
                   activeItems.isEmpty)
                 LogisticCard(
                   child: Column(
                     children: [
                       Text(
-                        _stockController.errorMessage.value,
+                        _itemController.errorMessage.value,
                         style: const TextStyle(
                           color: logisticBad,
                           fontSize: 11,
                         ),
                       ),
                       TextButton(
-                        onPressed: _stockController.refreshData,
+                        onPressed: _itemController.refreshData,
                         child: const Text('Muat ulang daftar barang'),
                       ),
                     ],
@@ -560,6 +578,45 @@ class _LogisticTransactionFormScreenState
       ),
     ),
   );
+  Widget _storageOption(Map<String, dynamic> row) {
+    final name = (row['name'] ?? 'Gudang').toString();
+    final position = (row['position'] ?? 'Rak belum ditentukan').toString();
+
+    return Row(
+      children: [
+        const Icon(Icons.warehouse_outlined, size: 19, color: logisticNavy),
+        const SizedBox(width: 10),
+
+        Expanded(
+          child: Text(
+            name,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: logisticNavy,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: logisticNavy.withOpacity(0.07),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Text(
+            position,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: logisticNavy,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _masterDropdown({
     required String label,
@@ -568,25 +625,38 @@ class _LogisticTransactionFormScreenState
     required int? value,
     required ValueChanged<int?> onChanged,
     String Function(Map<String, dynamic>)? labelBuilder,
+    Widget Function(Map<String, dynamic>)? itemBuilder,
   }) {
     final validValue = rows.any((r) => _readInt(r['id']) == value)
         ? value
         : null;
+
     return DropdownButtonFormField<int>(
       value: validValue,
       isExpanded: true,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: logisticMute),
+      dropdownColor: Colors.white,
+      borderRadius: BorderRadius.circular(12),
       decoration: _inputDecoration(label),
-      hint: Text(hint),
+      hint: Text(
+        hint,
+        style: const TextStyle(fontSize: 13, color: logisticMute),
+      ),
       items: rows
           .map((row) {
             final id = _readInt(row['id']);
+
             if (id == null) return null;
+
             return DropdownMenuItem<int>(
               value: id,
-              child: Text(
-                labelBuilder?.call(row) ?? _masterLabel(row),
-                overflow: TextOverflow.ellipsis,
-              ),
+              child:
+                  itemBuilder?.call(row) ??
+                  Text(
+                    labelBuilder?.call(row) ?? _masterLabel(row),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: logisticNavy),
+                  ),
             );
           })
           .whereType<DropdownMenuItem<int>>()
@@ -598,7 +668,7 @@ class _LogisticTransactionFormScreenState
   Widget _buildLineCard(
     _TransactionLineState line,
     int index,
-    List<LogisticStockApi> items,
+    List<LogisticItemApi> items,
   ) {
     final selectedItem = items.firstWhereOrNull(
       (item) => item.id == line.itemId,

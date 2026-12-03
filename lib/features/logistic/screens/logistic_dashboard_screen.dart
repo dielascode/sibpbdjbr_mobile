@@ -38,9 +38,11 @@ class LogisticDashboardScreen extends StatelessWidget {
       final monthKey =
           '${today.year}-${today.month.toString().padLeft(2, '0')}';
       final inCount = incomingController.transactions
-          .where((row) => _dashboardDate(row).startsWith(monthKey)).length;
+          .where((row) => _dashboardDate(row).startsWith(monthKey))
+          .length;
       final outCount = outgoingController.transactions
-          .where((row) => _dashboardDate(row).startsWith(monthKey)).length;
+          .where((row) => _dashboardDate(row).startsWith(monthKey))
+          .length;
       final activeItems = stockController.totalItems > 0
           ? stockController.totalItems
           : stockController.stocks.where((item) => item.isActive).length;
@@ -48,8 +50,10 @@ class LogisticDashboardScreen extends StatelessWidget {
           .where((item) => item.totalQtyAvailable <= 0)
           .toList();
       final lowItems = stockController.stocks
-          .where((item) =>
-              item.totalQtyAvailable > 0 && item.totalQtyAvailable <= 10)
+          .where(
+            (item) =>
+                item.totalQtyAvailable > 0 && item.totalQtyAvailable <= 10,
+          )
           .toList();
       final emptyCount = emptyItems.length;
       final lowCount = lowItems.length;
@@ -58,18 +62,22 @@ class LogisticDashboardScreen extends StatelessWidget {
       final alertCount = emptyCount + lowCount;
       final officerName = Get.isRegistered<LogisticAuthController>()
           ? (Get.find<LogisticAuthController>().user['name']?.toString() ??
-              'Petugas')
+                'Petugas')
           : 'Petugas';
       final recent = <Map<String, dynamic>>[
-        ...incomingController.transactions
-            .map((row) => {...row, '_dashboard_type': 'in'}),
-        ...outgoingController.transactions
-            .map((row) => {...row, '_dashboard_type': 'out'}),
+        ...incomingController.transactions.map(
+          (row) => {...row, '_dashboard_type': 'in'},
+        ),
+        ...outgoingController.transactions.map(
+          (row) => {...row, '_dashboard_type': 'out'},
+        ),
       ]..sort((a, b) => _dashboardDate(b).compareTo(_dashboardDate(a)));
       final hour = today.hour;
       final greeting = hour < 11
           ? 'Selamat pagi'
-          : (hour < 15 ? 'Selamat siang' : (hour < 18 ? 'Selamat sore' : 'Selamat malam'));
+          : (hour < 15
+                ? 'Selamat siang'
+                : (hour < 18 ? 'Selamat sore' : 'Selamat malam'));
       return Scaffold(
         backgroundColor: logisticBg,
         body: SafeArea(
@@ -419,10 +427,8 @@ class LogisticDashboardScreen extends StatelessWidget {
                             icon: Icons.layers_outlined,
                             color: logisticNavy100,
                             iconColor: logisticNavy,
-                            onTap: () => _open(
-                              context,
-                              const LogisticStockScreen(),
-                            ),
+                            onTap: () =>
+                                _open(context, const LogisticStockScreen()),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -433,10 +439,8 @@ class LogisticDashboardScreen extends StatelessWidget {
                             icon: Icons.inventory_outlined,
                             color: logisticOk50,
                             iconColor: logisticOk,
-                            onTap: () => _open(
-                              context,
-                              const LogisticStockScreen(),
-                            ),
+                            onTap: () =>
+                                _open(context, const LogisticStockScreen()),
                           ),
                         ),
                       ],
@@ -534,34 +538,6 @@ class LogisticDashboardScreen extends StatelessWidget {
                           ),
                         );
                       }),
-                    LogisticSectionTitle(
-                      'Aktivitas terbaru',
-                      actionLabel: 'Riwayat',
-                      onAction: () =>
-                          _open(context, const LogisticTransactionsScreen()),
-                    ),
-                    if (recent.isEmpty)
-                      const LogisticCard(
-                        child: Text(
-                          'Belum ada transaksi yang dicatat.',
-                          style: TextStyle(fontSize: 12, color: logisticMute),
-                        ),
-                      )
-                    else
-                      ...recent.take(5).map(
-                        (tx) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _RecentTxCard(
-                            tx: tx,
-                            onTap: () => _open(
-                              context,
-                              LogisticTransactionDetailScreen(
-                                number: _dashboardNumber(tx),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     const SizedBox(height: 6),
                   ]),
                 ),
@@ -850,8 +826,16 @@ class _RecentTxCard extends StatelessWidget {
     final isIn = tx['_dashboard_type'] == 'in';
     final number = _dashboardNumber(tx);
     final date = DateTime.tryParse(_dashboardDate(tx));
-    final warehouse = (tx['warehouse_name'] ?? tx['warehouse'] ?? tx['warehouse_id'] ?? '—').toString();
-    final counterparty = (tx['source_name'] ?? tx['source'] ?? tx['recipient'] ?? tx['recipient_name'] ?? '—').toString();
+    final warehouse =
+        (tx['warehouse_name'] ?? tx['warehouse'] ?? tx['warehouse_id'] ?? '—')
+            .toString();
+    final counterparty =
+        (tx['source_name'] ??
+                tx['source'] ??
+                tx['recipient'] ??
+                tx['recipient_name'] ??
+                '—')
+            .toString();
     return LogisticCard(
       padding: const EdgeInsets.all(12),
       onTap: onTap,
@@ -859,14 +843,16 @@ class _RecentTxCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 36, height: 36,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: isIn ? logisticOk50 : logisticNavy100,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               isIn ? Icons.south_west_rounded : Icons.north_east_rounded,
-              size: 18, color: isIn ? logisticOk : logisticNavy,
+              size: 18,
+              color: isIn ? logisticOk : logisticNavy,
             ),
           ),
           const SizedBox(width: 10),
@@ -874,21 +860,46 @@ class _RecentTxCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(children: <Widget>[
-                  Expanded(child: Text(number, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: logisticNavy))),
-                  const SizedBox(width: 5),
-                  LogisticBadge(isIn ? 'Masuk' : 'Keluar',
-                    background: isIn ? logisticOk50 : logisticNavy100,
-                    foreground: isIn ? logisticOk : logisticNavy),
-                ]),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        number,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w900,
+                          color: logisticNavy,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    LogisticBadge(
+                      isIn ? 'Masuk' : 'Keluar',
+                      background: isIn ? logisticOk50 : logisticNavy100,
+                      foreground: isIn ? logisticOk : logisticNavy,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
-                Text(_dashboardItemSummary(tx), maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: logisticInk, fontWeight: FontWeight.w600)),
+                Text(
+                  _dashboardItemSummary(tx),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: logisticInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 3),
-                Text('${date == null ? 'Tanggal tidak tersedia' : logisticDate(date)} · $warehouse · $counterparty',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 9.5, color: logisticMute)),
+                Text(
+                  '${date == null ? 'Tanggal tidak tersedia' : logisticDate(date)} · $warehouse · $counterparty',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 9.5, color: logisticMute),
+                ),
               ],
             ),
           ),
@@ -899,12 +910,24 @@ class _RecentTxCard extends StatelessWidget {
 }
 
 String _dashboardDate(Map<String, dynamic> row) =>
-    (row['date'] ?? row['transaction_date'] ?? row['created_at'] ?? row['tanggal'] ?? '')
-        .toString().split('T').first;
+    (row['date'] ??
+            row['transaction_date'] ??
+            row['created_at'] ??
+            row['tanggal'] ??
+            '')
+        .toString()
+        .split('T')
+        .first;
 
 String _dashboardNumber(Map<String, dynamic> row) =>
-    (row['number'] ?? row['transaction_number'] ?? row['transaction_code'] ??
-      row['code'] ?? row['document_number'] ?? row['id'] ?? 'Transaksi').toString();
+    (row['number'] ??
+            row['transaction_number'] ??
+            row['transaction_code'] ??
+            row['code'] ??
+            row['document_number'] ??
+            row['id'] ??
+            'Transaksi')
+        .toString();
 
 String _dashboardItemSummary(Map<String, dynamic> row) {
   final rawLines = row['lines'] ?? row['details'] ?? row['items'];
@@ -912,14 +935,22 @@ String _dashboardItemSummary(Map<String, dynamic> row) {
     final names = rawLines.take(2).map((line) {
       if (line is Map) {
         final item = line['item'];
-        return (line['item_name'] ?? line['name'] ?? line['barang'] ??
-          (item is Map ? item['name'] : null) ?? 'Barang').toString();
+        return (line['item_name'] ??
+                line['name'] ??
+                line['barang'] ??
+                (item is Map ? item['name'] : null) ??
+                'Barang')
+            .toString();
       }
       return 'Barang';
     }).toList();
     return '${names.join(', ')}${rawLines.length > 2 ? ' +${rawLines.length - 2} lainnya' : ''}';
   }
-  return (row['item_name'] ?? row['name'] ?? row['description'] ?? 'Transaksi barang').toString();
+  return (row['item_name'] ??
+          row['name'] ??
+          row['description'] ??
+          'Transaksi barang')
+      .toString();
 }
 
 class _WeeklyChart extends StatelessWidget {

@@ -567,6 +567,8 @@ class LogisticApiResponse<T> {
   }
 }
 
+
+
 typedef LogisticPage<T> = LogisticApiPagination<T>;
 
 typedef LogisticStock = LogisticStockApi;

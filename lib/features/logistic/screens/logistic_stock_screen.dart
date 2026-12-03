@@ -92,19 +92,6 @@ class _LogisticStockScreenState extends State<LogisticStockScreen> {
           title: 'Daftar Stok',
           subtitle: '${rows.length} dari ${allRows.length} barang · seluruh lokasi',
           showBack: !widget.rootTab,
-          actions: <Widget>[
-            IconButton(
-              onPressed: () =>
-                  _open(context, const LogisticItemFormScreen()),
-              tooltip: 'Tambah barang',
-              icon: const Icon(Icons.add_box_outlined, color: logisticNavy),
-            ),
-            IconButton(
-              onPressed: _controller.refreshData,
-              tooltip: 'Muat ulang',
-              icon: const Icon(Icons.refresh_rounded, color: logisticNavy),
-            ),
-          ],
         ),
         body: Column(
           children: <Widget>[
@@ -151,45 +138,6 @@ class _LogisticStockScreenState extends State<LogisticStockScreen> {
               ),
             ),
 
-            // Endpoint stok saat ini memberikan agregat total, bukan stok per gudang.
-            SizedBox(
-              height: 46,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(15, 9, 15, 3),
-                children: <Widget>[
-                  _FilterChip(
-                    label: 'Semua lokasi',
-                    selected: true,
-                    onTap: () {},
-                  ),
-                ],
-              ),
-            ),
-
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(15, 4, 15, 0),
-              child: Row(
-                children: <Widget>[
-                  _QuickFilter(
-                    label: '$emptyCount kosong',
-                    selected: _status == 'empty',
-                    color: logisticBad50,
-                    onTap: () => setState(
-                      () => _status = _status == 'empty' ? 'all' : 'empty',
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  _QuickFilter(
-                    label: '$activeCount aktif',
-                    selected: false,
-                    color: logisticOk50,
-                    onTap: () {},
-                  ),
-                ],
-              ),
-            ),
 
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 8, 15, 0),

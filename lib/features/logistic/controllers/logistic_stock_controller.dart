@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-
 import '../models/logistic_models.dart';
 import '../services/logistic_stock_service.dart';
 import '../../../core/services/api_service.dart';
@@ -45,22 +45,36 @@ class LogisticStockController extends GetxController {
   }
 
   Future<void> fetchStocks({int page = 1}) async {
-    if (isLoading.value) return;
+    if (isLoading.value) {
+      debugPrint('[STOCK] Request masih berjalan');
+      return;
+    }
 
     isLoading.value = true;
     errorMessage.value = '';
 
+    debugPrint('[STOCK] Mulai mengambil data stok...');
+
     try {
       final result = await service.getStocks(page: page);
+
+      debugPrint('[STOCK] Data berhasil diterima');
+      debugPrint('[STOCK] Jumlah data: ${result.data.length}');
 
       stocks.assignAll(result.data);
       currentPage.value = result.currentPage;
       lastPage.value = result.lastPage;
       total.value = result.total;
-    } catch (e) {
+
+    } catch (e, stackTrace) {
       errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+
+      debugPrint('[STOCK] ERROR: $e');
+      debugPrint('[STOCK] STACKTRACE: $stackTrace');
+
     } finally {
       isLoading.value = false;
+      debugPrint('[STOCK] Loading selesai: ${isLoading.value}');
     }
   }
 
