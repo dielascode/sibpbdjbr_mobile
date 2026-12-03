@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../controllers/prabencana_auth_controller.dart';
-import '../widgets/widgets.dart';
 
 class PrabencanaLoginScreen extends StatefulWidget {
   const PrabencanaLoginScreen({super.key});
@@ -114,9 +114,7 @@ class _PrabencanaLoginScreenState extends State<PrabencanaLoginScreen> {
           ),
         ],
       ),
-      child: const Center(
-        child: Icon(Icons.shield_outlined, color: Colors.white, size: 29),
-      ),
+      child: const Center(child: AppLogo(size: 56)),
     );
   }
 

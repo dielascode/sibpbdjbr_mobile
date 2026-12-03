@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../controllers/logistic_auth_controller.dart';
 
@@ -115,13 +116,7 @@ class _LogisticLoginScreenState extends State<LogisticLoginScreen> {
           ),
         ],
       ),
-      child: const Center(
-        child: Icon(
-          Icons.inventory_2_rounded,
-          color: Colors.white,
-          size: 29,
-        ),
-      ),
+      child: const Center(child: AppLogo(size: 56)),
     );
   }
 

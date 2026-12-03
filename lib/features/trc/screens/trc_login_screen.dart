@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../models/trc_models.dart';
 import '../services/trc_store.dart';
 
@@ -90,10 +91,7 @@ class _TrcLoginScreenState extends State<TrcLoginScreen> {
                                   color: Colors.white.withOpacity(.20),
                                 ),
                               ),
-                              child: const CustomPaint(
-                                size: Size(30, 30),
-                                painter: _HardHatPainter(),
-                              ),
+                              child: const AppLogo(size: 64),
                             ),
                             const SizedBox(height: 16),
                             Container(
@@ -435,51 +433,4 @@ class _LoginInput extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _HardHatPainter extends CustomPainter {
-  const _HardHatPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final Path path = Path()
-      ..moveTo(size.width * .08, size.height * .75)
-      ..lineTo(size.width * .92, size.height * .75)
-      ..lineTo(size.width * .92, size.height * .84)
-      ..lineTo(size.width * .08, size.height * .84)
-      ..close()
-      ..moveTo(size.width * .17, size.height * .75)
-      ..lineTo(size.width * .17, size.height * .66)
-      ..cubicTo(
-        size.width * .17,
-        size.height * .32,
-        size.width * .34,
-        size.height * .15,
-        size.width * .5,
-        size.height * .15,
-      )
-      ..cubicTo(
-        size.width * .66,
-        size.height * .15,
-        size.width * .83,
-        size.height * .32,
-        size.width * .83,
-        size.height * .66,
-      )
-      ..lineTo(size.width * .83, size.height * .75)
-      ..moveTo(size.width * .42, size.height * .15)
-      ..lineTo(size.width * .42, size.height * .02)
-      ..lineTo(size.width * .58, size.height * .02)
-      ..lineTo(size.width * .58, size.height * .15);
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

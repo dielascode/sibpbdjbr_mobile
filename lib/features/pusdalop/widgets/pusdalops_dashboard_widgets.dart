@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../models/disaster_report_model.dart';
 
 const Color pusdalopsNavy = Color(0xFF12385F);
@@ -29,11 +30,7 @@ class PusdalopsHeader extends StatelessWidget {
               color: const Color(0xFFE8F0F8),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.cell_tower_rounded,
-              color: pusdalopsNavy,
-              size: 24,
-            ),
+            child: const AppLogo(size: 42),
           ),
           const SizedBox(width: 10),
           const Expanded(

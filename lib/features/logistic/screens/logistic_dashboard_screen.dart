@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_logo.dart';
 import '../controllers/logistic_auth_controller.dart';
 import '../controllers/logistic_stock_controller.dart';
 import '../controllers/logistic_incoming_controller.dart';
@@ -97,11 +98,7 @@ class LogisticDashboardScreen extends StatelessWidget {
                               color: Colors.white.withOpacity(.12),
                               borderRadius: BorderRadius.circular(13),
                             ),
-                            child: const Icon(
-                              Icons.inventory_2_rounded,
-                              color: logisticOrange,
-                              size: 25,
-                            ),
+                            child: const AppLogo(size: 42),
                           ),
                           const SizedBox(width: 10),
                           const Expanded(
