@@ -80,6 +80,41 @@ abstract final class TrcTaskSteps {
   ];
 }
 
+class TrcCatalogItem {
+  const TrcCatalogItem({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.category,
+    required this.unit,
+    required this.availableQty,
+  });
+
+  final int id;
+  final String code;
+  final String name;
+  final String category;
+  final String unit;
+  final double availableQty;
+
+  factory TrcCatalogItem.fromJson(Map<String, dynamic> json) {
+    return TrcCatalogItem(
+      id: _asInt(json['id']),
+      code: json['item_code']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      unit: json['unit']?.toString() ?? '',
+      availableQty: json['available_qty'] is num
+          ? (json['available_qty'] as num).toDouble()
+          : double.tryParse(
+                json['available_qty']?.toString() ?? '',
+              ) ??
+              0,
+    );
+  }
+}
+
+
 class TrcNeed {
   TrcNeed({
     required this.id,
@@ -97,6 +132,8 @@ class TrcNeed {
     this.followUp,
     this.location,
     this.neededAt,
+    this.itemId,
+    this.submittedAt,
     List<Map<String, dynamic>>? attachments,
     List<Map<String, dynamic>>? logs,
   })  : attachments = attachments ?? <Map<String, dynamic>>[],
@@ -119,6 +156,8 @@ class TrcNeed {
   final String? neededAt;
   final List<Map<String, dynamic>> attachments;
   final List<Map<String, dynamic>> logs;
+  final int? itemId;
+  final String? submittedAt;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
@@ -138,6 +177,8 @@ class TrcNeed {
         'neededAt': neededAt,
         'attachments': attachments,
         'logs': logs,
+        'itemId': itemId,
+        'submittedAt': submittedAt,
       };
 
   factory TrcNeed.fromJson(Map<String, dynamic> json) => TrcNeed(
@@ -158,6 +199,8 @@ class TrcNeed {
         neededAt: json['neededAt']?.toString(),
         attachments: _mapList(json['attachments']),
         logs: _mapList(json['logs']),
+        itemId: _asNullableInt(json['itemId']),
+        submittedAt: json['submittedAt']?.toString(),
       );
 }
 
@@ -400,6 +443,8 @@ class TrcTask {
         neededAt: request['needed_at']?.toString(),
         attachments: _mapList(request['attachments']),
         logs: mappedLogs,
+        itemId: _asNullableInt(request['item_id']),
+        submittedAt: request['created_at']?.toString(),
       );
     }).toList();
         final Map<String, dynamic> finalReport =

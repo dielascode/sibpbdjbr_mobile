@@ -13,6 +13,7 @@ import 'package:dio/dio.dart' hide FormData;
 import '../../../core/services/api_service.dart';
 import '../../../core/services/storage_service.dart';
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const String trcPusdalopsPhone = String.fromEnvironment('PUSDALOPS_PHONE');
 const String trcOperatorName = 'Petugas TRC (Contoh)';
@@ -936,11 +937,51 @@ void setReport(String taskNo, Map<String, dynamic> report) {
   task(taskNo).report = report;
   _refreshAndSave();
 }
+Future<List<Map<String, dynamic>>> loadAvailableTrcItems({
+  String query = '',
+}) async {
+  try {
+    final response = await _apiService.get(
+      '/logistik/barang-tersedia',
+      queryParameters: <String, dynamic>{
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+      },
+    );
+
+    final dynamic responseData = response.data;
+
+    if (responseData is! Map || responseData['data'] is! List) {
+      throw Exception('Format katalog barang tidak valid.');
+    }
+
+    return (responseData['data'] as List)
+        .whereType<Map>()
+        .map(
+          (Map item) => Map<String, dynamic>.from(item),
+        )
+        .toList();
+  } on DioException catch (e) {
+    final dynamic data = e.response?.data;
+    final String message = data is Map
+        ? data['message']?.toString() ??
+            'Gagal mengambil katalog barang.'
+        : 'Gagal mengambil katalog barang.';
+
+    showMessage(message);
+    return <Map<String, dynamic>>[];
+  } catch (e) {
+    showMessage(
+      e.toString().replaceFirst('Exception: ', ''),
+    );
+    return <Map<String, dynamic>>[];
+  }
+}
 
 Future<bool> submitResourceRequest({
   required String taskNo,
   required String category,
   required String itemName,
+  required int itemId,
   required String quantity,
   required String unit,
   required String priority,
@@ -1003,6 +1044,7 @@ Future<bool> submitResourceRequest({
     final Map<String, dynamic> fields = <String, dynamic>{
       'category': category,
       'item_name': itemName.trim(),
+      'item_id': itemId.toString(),
       'quantity': quantity.trim(),
       'unit': unit,
       'priority': priority,

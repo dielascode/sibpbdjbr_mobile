@@ -215,33 +215,90 @@ class TrcRequestScreen extends StatefulWidget {
 class _TrcRequestScreenState extends State<TrcRequestScreen> {
   late final TrcStore store;
   late final TrcTask task;
-  final List<String> categories = <String>['Logistik', 'Peralatan', 'Kendaraan', 'Personel', 'Komunikasi', 'Lainnya'];
-  final List<String> units = <String>['unit', 'buah', 'set', 'paket', 'orang', 'liter', 'lembar'];
-  final TextEditingController name = TextEditingController();
+
+  final List<String> categories = <String>[
+    'Logistik',
+    'Peralatan',
+  ];
+
   final TextEditingController quantity = TextEditingController();
   final TextEditingController reason = TextEditingController();
   final TextEditingController location = TextEditingController();
   final TextEditingController when = TextEditingController();
   final TextEditingController note = TextEditingController();
+
   String category = 'Peralatan';
-  String unit = 'unit';
   String priority = 'Tinggi';
+
+  List<Map<String, dynamic>> availableItems = <Map<String, dynamic>>[];
+  int? selectedItemId;
+  bool loadingItems = false;
+
   List<Map<String, dynamic>> photos = <Map<String, dynamic>>[];
   TrcNeed? created;
 
-  @override
-  void initState() {
-    super.initState();
-    store = Get.find<TrcStore>();
-    task = store.task(_currentTaskNo());
-    location.text = '${task.village}, ${task.district}';
-  }
 
   @override
-  void dispose() {
-    name.dispose(); quantity.dispose(); reason.dispose(); location.dispose(); when.dispose(); note.dispose();
-    super.dispose();
+void initState() {
+  super.initState();
+
+  store = Get.find<TrcStore>();
+  task = store.task(_currentTaskNo());
+
+  location.text = '${task.village}, ${task.district}';
+
+  _loadAvailableItems();
+}
+
+Future<void> _loadAvailableItems() async {
+  if (!mounted) return;
+
+  setState(() {
+    loadingItems = true;
+  });
+
+  final List<Map<String, dynamic>> result =
+      await store.loadAvailableTrcItems();
+
+  if (!mounted) return;
+
+  setState(() {
+    availableItems = result;
+    loadingItems = false;
+
+    // Pertahankan pilihan jika barang masih tersedia.
+    if (selectedItemId != null &&
+        !availableItems.any(
+          (item) =>
+              int.tryParse(item['id'].toString()) ==
+              selectedItemId,
+        )) {
+      selectedItemId = null;
+    }
+  });
+}
+
+Map<String, dynamic>? get selectedItem {
+  if (selectedItemId == null) return null;
+
+  for (final Map<String, dynamic> item in availableItems) {
+    if (int.tryParse(item['id'].toString()) == selectedItemId) {
+      return item;
+    }
   }
+
+  return null;
+}
+ @override
+void dispose() {
+  quantity.dispose();
+  reason.dispose();
+  location.dispose();
+  when.dispose();
+  note.dispose();
+
+  super.dispose();
+}
 
   Future<void> _pickNeededAt() async {
     final DateTime now = DateTime.now();
@@ -274,59 +331,74 @@ class _TrcRequestScreenState extends State<TrcRequestScreen> {
  
   
   Future<void> submit() async {
-    final int? amount = int.tryParse(quantity.text.trim());
+  final int? amount = int.tryParse(quantity.text.trim());
+  final Map<String, dynamic>? item = selectedItem;
 
-    if (name.text.trim().isEmpty ||
-        amount == null ||
-        amount <= 0 ||
-        reason.text.trim().isEmpty) {
-      store.showMessage(
-        'Nama, jumlah, dan alasan kebutuhan wajib diisi dengan benar.',
-      );
-      return;
-    }
-
-    final bool submitted = await store.submitResourceRequest(
-      taskNo: task.no,
-      category: category,
-      itemName: name.text.trim(),
-      quantity: amount.toString(),
-      unit: unit,
-      priority: priority,
-      purpose: reason.text.trim(),
-      location: location.text.trim(),
-      neededAt: when.text.trim().isEmpty ? null : when.text.trim(),
-      note: note.text.trim(),
-      photos: photos,
-    );
-
-    if (!submitted || !mounted) return;
-
-    // Ambil data terbaru yang sudah dimuat dari Laravel.
-    final TrcTask refreshedTask = store.task(task.no);
-
-    TrcNeed? submittedNeed;
-
-    // Cari pengajuan yang baru saja dikirim.
-    for (final TrcNeed need in refreshedTask.needs.reversed) {
-      if (need.name == name.text.trim() &&
-          need.quantity == amount) {
-        submittedNeed = need;
-        break;
-      }
-    }
-
-    if (submittedNeed == null) {
-      store.showMessage(
-        'Pengajuan terkirim, tetapi data belum ditemukan pada daftar kebutuhan.',
-      );
-      return;
-    }
-
-    setState(() {
-      created = submittedNeed;
-    });
+  if (item == null) {
+    store.showMessage('Pilih barang dari katalog terlebih dahulu.');
+    return;
   }
+
+  if (amount == null || amount <= 0) {
+    store.showMessage('Jumlah kebutuhan harus lebih dari 0.');
+    return;
+  }
+
+  final int availableQty =
+      num.tryParse(item['available_qty'].toString())?.toInt() ?? 0;
+
+  if (amount > availableQty) {
+    store.showMessage(
+      'Jumlah melebihi stok tersedia ($availableQty).',
+    );
+    return;
+  }
+
+  if (reason.text.trim().isEmpty) {
+    store.showMessage('Alasan kebutuhan wajib diisi.');
+    return;
+  }
+
+  final bool submitted = await store.submitResourceRequest(
+    taskNo: task.no,
+    category: category,
+    itemId: selectedItemId!,
+    itemName: item['name'].toString(),
+    quantity: amount.toString(),
+    unit: item['unit']?.toString() ?? '-',
+    priority: priority,
+    purpose: reason.text.trim(),
+    location: location.text.trim(),
+    neededAt: when.text.trim().isEmpty ? null : when.text.trim(),
+    note: note.text.trim(),
+    photos: photos,
+  );
+
+  if (!submitted || !mounted) return;
+
+  final TrcTask refreshedTask = store.task(task.no);
+
+  TrcNeed? submittedNeed;
+
+  for (final TrcNeed need in refreshedTask.needs.reversed) {
+    if (need.name == item['name'].toString() &&
+        need.quantity == amount) {
+      submittedNeed = need;
+      break;
+    }
+  }
+
+  if (submittedNeed == null) {
+    store.showMessage(
+      'Pengajuan terkirim, tetapi data belum ditemukan pada daftar kebutuhan.',
+    );
+    return;
+  }
+
+  setState(() {
+    created = submittedNeed;
+  });
+}
 
 
   @override
@@ -356,19 +428,172 @@ class _TrcRequestScreenState extends State<TrcRequestScreen> {
 
     return TrcPage(title: 'Ajukan Kebutuhan', subtitle: '${task.no} • ${task.type}', onBack: () => Get.back<void>(), footer: TrcButton(label: 'Kirim Pengajuan', icon: Icons.send_rounded, variant: TrcButtonVariant.orange, onPressed: submit), children: <Widget>[
       const TrcNotice(tone: 'navy', child: Text('Pengajuan diproses bagian Logistik. Tim Lapangan tidak dapat menyetujui atau mengubah stok. Pengajuan ini belum berarti barang sudah dialokasikan.')),
-      TrcFormSection(number: 1, title: 'Informasi kebutuhan', children: <Widget>[
-        TrcChoiceChips(label: 'Jenis kebutuhan', options: categories, selected: <String>[category], onChanged: (List<String> v) => setState(() => category = v.first)),
-        TrcFormField(label: 'Nama barang / peralatan *', controller: name, hint: 'mis. Tenda pengungsian'),
-        Row(children: <Widget>[
-          Expanded(child: TrcFormField(label: 'Jumlah *', controller: quantity, keyboardType: TextInputType.number)),
-          const SizedBox(width: 9), Expanded(child: TrcSelectField(label: 'Satuan', value: unit, options: units, onChanged: (String v) => setState(() => unit = v))),
-        ]),
-        TrcSelectField(label: 'Prioritas kebutuhan', value: priority, options: const <String>['Tinggi', 'Sedang', 'Rendah'], onChanged: (String v) => setState(() => priority = v)),
-        TrcFormField(label: 'Alasan kebutuhan *', controller: reason, maxLines: 3),
-        TrcFormField(label: 'Lokasi penggunaan', controller: location),
-        TrcFormField(label: 'Waktu kebutuhan', controller: when, hint: 'Pilih tanggal dan waktu kebutuhan', readOnly: true, onTap: _pickNeededAt, suffixIcon: const Icon(Icons.calendar_month_outlined, color: TrcPalette.muted)),
-        TrcFormField(label: 'Catatan tambahan', controller: note, maxLines: 2),
-      ]),
+      TrcFormSection(
+  number: 1,
+  title: 'Informasi kebutuhan',
+  children: <Widget>[
+    TrcChoiceChips(
+      label: 'Jenis kebutuhan',
+      options: categories,
+      selected: <String>[category],
+      onChanged: (List<String> value) {
+        if (value.isNotEmpty) {
+          setState(() {
+            category = value.first;
+          });
+        }
+      },
+    ),
+
+    const SizedBox(height: 12),
+
+    Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Text(
+          'Pilih barang dari katalog *',
+          style: trcText(
+            size: 11.5,
+            weight: FontWeight.w700,
+            color: TrcPalette.navy,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Muat ulang katalog',
+          onPressed: loadingItems ? null : _loadAvailableItems,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+
+    if (loadingItems)
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      )
+    else if (availableItems.isEmpty)
+      TrcNotice(
+        tone: 'amber',
+        child: const Text(
+          'Belum ada barang dengan stok tersedia. '
+          'Periksa kembali data stok di bagian Logistik.',
+        ),
+      )
+    else
+      DropdownButtonFormField<int>(
+        initialValue: selectedItemId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          hintText: 'Pilih barang',
+          border: OutlineInputBorder(),
+        ),
+        items: availableItems.map((Map<String, dynamic> item) {
+          final int? id = int.tryParse(item['id'].toString());
+          final String itemName = item['name']?.toString() ?? '-';
+          final String itemUnit = item['unit']?.toString() ?? '-';
+          final String stock =
+              item['available_qty']?.toString() ?? '0';
+
+          return DropdownMenuItem<int>(
+            value: id,
+            child: Text(
+              '$itemName • Stok $stock $itemUnit',
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
+        }).where(
+          (DropdownMenuItem<int> item) => item.value != null,
+        ).toList(),
+        onChanged: (int? value) {
+          setState(() {
+            selectedItemId = value;
+          });
+        },
+      ),
+
+    if (selectedItem != null) ...<Widget>[
+      const SizedBox(height: 8),
+      TrcCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              selectedItem!['name']?.toString() ?? '-',
+              style: trcText(
+                size: 12,
+                weight: FontWeight.w900,
+                color: TrcPalette.navy,
+              ),
+            ),
+            const SizedBox(height: 5),
+            TrcKeyValue(
+              label: 'Satuan',
+              value: selectedItem!['unit']?.toString() ?? '-',
+            ),
+            TrcKeyValue(
+              label: 'Stok tersedia',
+              value:
+                  '${selectedItem!['available_qty'] ?? 0} ${selectedItem!['unit'] ?? ''}',
+            ),
+            if (selectedItem!['category'] != null)
+              TrcKeyValue(
+                label: 'Kategori master barang',
+                value: selectedItem!['category'].toString(),
+              ),
+          ],
+        ),
+      ),
+    ],
+
+    TrcFormField(
+      label: 'Jumlah *',
+      controller: quantity,
+      keyboardType: TextInputType.number,
+    ),
+
+    TrcSelectField(
+      label: 'Prioritas kebutuhan',
+      value: priority,
+      options: const <String>['Tinggi', 'Sedang', 'Rendah'],
+      onChanged: (String value) {
+        setState(() {
+          priority = value;
+        });
+      },
+    ),
+
+    TrcFormField(
+      label: 'Alasan kebutuhan *',
+      controller: reason,
+      maxLines: 3,
+    ),
+
+    TrcFormField(
+      label: 'Lokasi penggunaan',
+      controller: location,
+    ),
+
+    TrcFormField(
+      label: 'Waktu kebutuhan',
+      controller: when,
+      hint: 'Pilih tanggal dan waktu kebutuhan',
+      readOnly: true,
+      onTap: _pickNeededAt,
+      suffixIcon: const Icon(
+        Icons.calendar_month_outlined,
+        color: TrcPalette.muted,
+      ),
+    ),
+
+    TrcFormField(
+      label: 'Catatan tambahan',
+      controller: note,
+      maxLines: 2,
+    ),
+  ],
+),
       TrcFormSection(number: 2, title: 'Dokumentasi (opsional)', children: <Widget>[
         TrcPhotoPicker(photos: photos, gpsText: store.currentPosition.value == null ? null : '${store.currentPosition.value!.latitude.toStringAsFixed(5)}, ${store.currentPosition.value!.longitude.toStringAsFixed(5)}', onChanged: (List<Map<String, dynamic>> value) => setState(() => photos = value)),
       ]),

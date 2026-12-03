@@ -162,14 +162,76 @@ class TrcDetailScreen extends StatelessWidget {
           if (task.impact['meninggal'] == 0) const TrcStatusPill(label: 'Meninggal: 0 (sementara)'),
           if (task.impact['luka'] != null) TrcStatusPill(label: 'Luka: ${task.impact['luka']}'),
         ]),
-        TrcSectionTitle('Kebutuhan tim', trailing: TextButton(onPressed: () => Get.toNamed<void>(TrcRoutes.needs, arguments: <String, dynamic>{'taskNo': task.no}), child: Text('Lihat detail', style: trcText(size: 11.5, weight: FontWeight.w800, color: TrcPalette.brand)))),
-        if (task.needs.isEmpty)
-          const TrcCard(child: Text('Belum ada kebutuhan yang diidentifikasi. Ajukan setelah tugas diterima.'))
-        else ...task.needs.map((TrcNeed need) => TrcCard(margin: const EdgeInsets.only(bottom: 8), onTap: () => Get.toNamed<void>(TrcRoutes.needs, arguments: <String, dynamic>{'taskNo': task.no}), child: Row(children: <Widget>[
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(need.name, style: trcText(size: 12.5, weight: FontWeight.w800, color: TrcPalette.navy)), Text('${need.quantity} ${need.unit}', style: trcText(size: 11, color: TrcPalette.muted))])),
-              TrcStatusPill(label: need.status, tone: trcNeedTone(need.status)),
-            ]))),
-        const TrcNotice(tone: 'navy', child: Text('Kebutuhan hanya berstatus usulan sampai disetujui bagian Logistik. Barang belum dialokasikan.')),
+        if (task.state >= 3) ...[
+          TrcSectionTitle(
+            'Kebutuhan tim',
+            trailing: TextButton(
+              onPressed: () => Get.toNamed<void>(
+                TrcRoutes.needs,
+                arguments: <String, dynamic>{'taskNo': task.no},
+              ),
+              child: Text(
+                'Lihat detail',
+                style: trcText(
+                  size: 11.5,
+                  weight: FontWeight.w800,
+                  color: TrcPalette.brand,
+                ),
+              ),
+            ),
+          ),
+          if (task.needs.isEmpty)
+            const TrcCard(
+              child: Text('Belum ada kebutuhan yang diajukan.'),
+            )
+          else
+            ...task.needs.map(
+              (TrcNeed need) => TrcCard(
+                margin: const EdgeInsets.only(bottom: 8),
+                onTap: () => Get.toNamed<void>(
+                  TrcRoutes.needs,
+                  arguments: <String, dynamic>{'taskNo': task.no},
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            need.name,
+                            style: trcText(
+                              size: 12.5,
+                              weight: FontWeight.w800,
+                              color: TrcPalette.navy,
+                            ),
+                          ),
+                          Text(
+                            '${need.quantity} ${need.unit}',
+                            style: trcText(
+                              size: 11,
+                              color: TrcPalette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TrcStatusPill(
+                      label: need.status,
+                      tone: trcNeedTone(need.status),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const TrcNotice(
+            tone: 'navy',
+            child: Text(
+              'Kebutuhan hanya berstatus usulan sampai disetujui bagian Logistik. '
+              'Barang belum dialokasikan.',
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -426,8 +488,19 @@ class _TrcActiveTaskScreenState extends State<TrcActiveTaskScreen> {
       if (current.state == 1) actions.add(TrcButton(label: 'Tiba di Lokasi', icon: Icons.location_on_outlined, variant: TrcButtonVariant.orange, onPressed: () => _confirmStep(context, 'Konfirmasi tiba di lokasi', 'Waktu dan koordinat GPS aktual Anda akan dicatat bila izin lokasi diberikan. Jika tidak, hanya waktu yang dicatat.', () => advance(2))));
       if (current.state == 2) actions.add(TrcButton(label: 'Mulai Penanganan', icon: Icons.play_arrow_rounded, variant: TrcButtonVariant.orange, onPressed: () => _confirmStep(context, 'Mulai penanganan', 'Status berubah ke Asesmen dan Penanganan. Lakukan kaji cepat dan kirim Laporan Situasi.', () => advance(3))));
       if (current.state >= 2 && current.state < 6) actions.add(TrcButton(label: 'Kirim Update Lapangan', icon: Icons.send_rounded, onPressed: () => Get.toNamed<void>(TrcRoutes.update, arguments: <String, dynamic>{'taskNo': current.no})));
-      if (current.state < 6) actions.add(TrcButton(label: 'Ajukan Kebutuhan', icon: Icons.inventory_2_outlined, variant: TrcButtonVariant.ghost, onPressed: () => Get.toNamed<void>(TrcRoutes.request, arguments: <String, dynamic>{'taskNo': current.no})));
-      actions.add(TrcButton(label: 'Hubungi Pusdalops', icon: Icons.phone_outlined, onPressed: trcCallPusdalops));
+      if (current.state == 3) {
+        actions.add(
+          TrcButton(
+            label: 'Ajukan Kebutuhan',
+            icon: Icons.inventory_2_outlined,
+            variant: TrcButtonVariant.ghost,
+            onPressed: () => Get.toNamed<void>(
+              TrcRoutes.request,
+              arguments: <String, dynamic>{'taskNo': current.no},
+            ),
+          ),
+        );
+      }
       if (current.state == 3) actions.add(TrcButton(label: 'Ajukan Penyelesaian Tugas', icon: Icons.description_outlined, variant: TrcButtonVariant.orange, onPressed: () => Get.toNamed<void>(TrcRoutes.finalReport, arguments: <String, dynamic>{'taskNo': current.no})));
       if (current.state >= 4) actions.add(TrcButton(label: 'Lihat Laporan Akhir (${current.report?['status'] ?? 'Draft'})', icon: Icons.description_outlined, variant: TrcButtonVariant.ghost, onPressed: () => Get.toNamed<void>(TrcRoutes.finalReport, arguments: <String, dynamic>{'taskNo': current.no})));
       return TrcPage(title: 'Tugas Aktif', subtitle: '${current.type} • ${current.district} • ${current.no}', onBack: () => Get.back<void>(), trailing: IconButton(onPressed: trcCallPusdalops, icon: const Icon(Icons.phone_outlined, color: TrcPalette.navy)), children: <Widget>[
@@ -465,12 +538,18 @@ class _TrcActiveTaskScreenState extends State<TrcActiveTaskScreen> {
           TrcInfoRow(icon: Icons.location_on_outlined, title: 'Detail titik koordinat', onTap: () => Get.toNamed<void>(TrcRoutes.coordinates, arguments: <String, dynamic>{'taskNo': current.no})),
           TrcInfoRow(icon: Icons.groups_outlined, title: 'Dampak sementara', onTap: () => Get.toNamed<void>(TrcRoutes.impact, arguments: <String, dynamic>{'taskNo': current.no})),
           TrcInfoRow(icon: Icons.cloud_outlined, title: 'Kondisi awal kejadian', onTap: () => Get.toNamed<void>(TrcRoutes.initialCondition, arguments: <String, dynamic>{'taskNo': current.no})),
-          TrcInfoRow(icon: Icons.inventory_2_outlined, title: 'Kebutuhan tim', subtitle: '${current.needs.length} item', onTap: () => Get.toNamed<void>(TrcRoutes.needs, arguments: <String, dynamic>{'taskNo': current.no})),
+          if (current.state >= 3)
+          TrcInfoRow(
+            icon: Icons.inventory_2_outlined,
+            title: 'Kebutuhan tim',
+            subtitle: '${current.needs.length} item',
+            onTap: () => Get.toNamed<void>(
+              TrcRoutes.needs,
+              arguments: <String, dynamic>{'taskNo': current.no},
+            ),
+          ),
         ])),
-        const TrcSectionTitle('Update terkirim'),
-        if (current.updates.isEmpty) const TrcCard(child: Center(child: Text('Belum ada update.')))
-        
-        else
+
           ...current.updates.map(
             (Map<String, dynamic> update) => TrcCard(
               margin: const EdgeInsets.only(bottom: 8),
