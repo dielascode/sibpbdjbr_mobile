@@ -80,6 +80,21 @@ class LaporanItemTile extends StatelessWidget {
                       color: Color(0xFF64748B),
                     ),
                   ),
+                  if (item.validationStatusLabel.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.validationStatusLabel,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: item.validationStatus == 'approved'
+                            ? const Color(0xFF16A34A)
+                            : item.validationStatus == 'rejected'
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFFD97706),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

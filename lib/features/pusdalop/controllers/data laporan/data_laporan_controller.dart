@@ -84,6 +84,7 @@ class DataLaporanController extends ChangeNotifier {
                 reportedTime: date,
                 dayGroup: 'Laporan',
                 statusType: statusType,
+                validationStatus: statusVal?.toLowerCase() ?? '',
                 icon: icon,
               ),
             );
@@ -112,6 +113,7 @@ class DataLaporanController extends ChangeNotifier {
           item.statusType == LaporanStatusType.menuju ||
               item.statusType == LaporanStatusType.ditangani,
         'Selesai' => item.statusType == LaporanStatusType.selesai,
+        'Tervalidasi' => item.validationStatus == 'approved',
         _ => true,
       };
 

@@ -37,6 +37,12 @@ class LaporanStatusFilterBar extends StatelessWidget {
         bgColor: const Color(0xFFDCFCE7),
         textColor: const Color(0xFF16A34A),
       ),
+      _FilterChipMeta(
+        keyName: 'Tervalidasi',
+        label: 'Tervalidasi',
+        bgColor: const Color(0xFFDCFCE7),
+        textColor: const Color(0xFF16A34A),
+      ),
     ];
 
     return SingleChildScrollView(

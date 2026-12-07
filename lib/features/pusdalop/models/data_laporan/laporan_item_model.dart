@@ -10,6 +10,7 @@ class LaporanItemModel {
   final String reportedTime;
   final String dayGroup; // 'Hari ini' atau 'Kemarin'
   final LaporanStatusType statusType;
+  final String validationStatus;
   final IconData icon;
 
   const LaporanItemModel({
@@ -20,8 +21,22 @@ class LaporanItemModel {
     required this.reportedTime,
     required this.dayGroup,
     required this.statusType,
+    this.validationStatus = '',
     required this.icon,
   });
+
+  String get validationStatusLabel {
+    switch (validationStatus.toLowerCase()) {
+      case 'approved':
+        return 'Laporan sudah divalidasi';
+      case 'rejected':
+        return 'Laporan ditolak';
+      case 'pending':
+        return 'Menunggu validasi';
+      default:
+        return '';
+    }
+  }
 
   String get statusBadgeText {
     switch (statusType) {

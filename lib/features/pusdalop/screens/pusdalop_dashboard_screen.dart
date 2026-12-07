@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'buat_laporan.dart';
 import 'data_laporan/data_laporan_screen.dart';
 import 'detail_laporan/pusdalop_detail_screen.dart';
+import 'notifikasi_pusdalop_screen.dart';
 import '../models/data_laporan/laporan_item_model.dart';
 import '../controllers/pusdalop_dashboard_controller.dart';
 import '../widgets/pusdalops_dashboard_widgets.dart';
@@ -121,7 +122,7 @@ class _PusdalopsDashboardScreenState extends State<PusdalopsDashboardScreen> {
                 children: [
                   PusdalopsHeader(
                     onNotificationTap: () {
-                      controller.showComingSoon('Notifikasi');
+                      Get.to(() => const NotifikasiPusdalopScreen());
                     },
                   ),
                   Expanded(
